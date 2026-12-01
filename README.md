@@ -93,9 +93,9 @@ Se utilizzi Athena in un lavoro di ricerca, cita il repository:
 
 @software{athena2026,
   title = {Athena: Local Cyber Intelligence Copilot},
-  author = {Tuo Nome},
+  author = {Carmela Mandato},
   year = {2026},
-  url = {https://github.com/TUO_USERNAME/athena}
+  url = {https://github.com/Carmela91/Athena}
 }
 
 # Licenza
