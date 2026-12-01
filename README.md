@@ -13,6 +13,7 @@ A differenza di soluzioni basate esclusivamente su Large Language Model, Athena 
 Questo approccio riduce le allucinazioni, migliora la tracciabilità delle conclusioni e consente l’aggiornamento continuo della base di conoscenza senza necessità di riaddestrare i modelli.
 
 ## Architettura
+```
 User
 │
 ▼
@@ -35,6 +36,7 @@ Knowledge Graph Core
 │
 ▼
 LLM Core + Explainability Engine
+```
 ### Principi di progettazione
 
 - *Local-first*: nessuna dipendenza cloud obbligatoria
