@@ -55,7 +55,7 @@ LLM Core + Explainability Engine
 ## Installazione
 
 ```bash
-git clone https://github.com/TUO_USERNAME/athena.git
+git clone https://github.com/Carmela91/Athena.git
 cd athena
 python -m venv .venv
 source .venv/bin/activate        # Linux/macOS
