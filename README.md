@@ -84,10 +84,15 @@ v5                   Athena OS (visione di lungo periodo)
 
 # Stack tecnologico
 Linguaggio: Python 3.10+
+
 CLI: Typer
+
 Knowledge Graph: implementazione custom (evoluzione prevista verso graph database)
+
 LLM: Ollama (Qwen, Phi, Mistral, Llama)
+
 Formati supportati: JSON (Sysmon), STIX/JSON (MITRE)
+
 # Citazione
 Se utilizzi Athena in un lavoro di ricerca, cita il repository:
 
