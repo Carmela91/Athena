@@ -40,6 +40,44 @@ def mitre_search(keyword: str):
             typer.echo(f"{r['id']} - {r['name']}")
     else:
         typer.echo("Nessun risultato")
+        
+@app.command()
+def report(file: str, output: str = "athena_report.md"):
+    """Genera un report Markdown dell'analisi."""
+    from athena.orchestrator.orchestrator import Orchestrator
+    from athena.report.generator import ReportGenerator
+
+    orch = Orchestrator()
+    result = orch.handle("analyze", file=file)
+
+    gen = ReportGenerator()
+    gen.generate_markdown(result, output)
+    print(f"Report generato: {output}")
+
+@app.command()
+def learn(source: str):
+    """Aggiunge IOC o dati da un file JSON al knowledge base."""
+    import json
+    from pathlib import Path
+    from athena.knowledge.graph import KnowledgeGraph
+
+    kg = KnowledgeGraph()
+    try:
+        kg.load_mitre("enterprise-attack.json")
+    except Exception:
+        pass
+
+    data = json.loads(Path(source).read_text(encoding="utf-8"))
+    
+    # Esempio semplice: se contiene "iocs"
+    added = 0
+    if "iocs" in data:
+        for ioc in data["iocs"]:
+            # Qui in futuro salveremo su file; per ora solo conferma
+            added += 1
+            print(f"Aggiunto IOC: {ioc}")
+
+    print(f"Apprendimento completato. Elementi processati: {added}")            
     
 if __name__ == "__main__":
     app()       

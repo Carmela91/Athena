@@ -34,6 +34,20 @@ class Orchestrator:
 
         correlator = CorrelationEngine(self.kg)
         mitre_suggestions = correlator.correlate(events)
+        multi = correlator.correlate_multi(events)
+        # Risk scoring
+        risk_score = 0
+        risk_score += len(mitre_suggestions) * 15
+        risk_score += len(multi.get("sequences", [])) * 25
+        risk_score += len(multi.get("behaviors", [])) * 20
+        if any(b.get("severity") == "HIGH" for b in multi.get("behaviors", [])):
+            risk_score += 20
+
+        risk_level = "BASSO"
+        if risk_score >= 70:
+            risk_level = "ALTO"
+        elif risk_score >= 35:
+            risk_level = "MEDIO"
 
         result = {
             "status": "ok",
@@ -41,9 +55,13 @@ class Orchestrator:
             "events_parsed": len(events),
             "sample": events[:5],
             "mitre_suggestions": mitre_suggestions,
+            "multi_event": multi,
+            "risk": {
+                "score": min(risk_score, 100),
+                "level": risk_level
+            },
             "explainability": {}
-   }
-
+        }
       # Genera spiegazione strutturata
         llm = OllamaClient()
         raw_explanation = llm.explain(result)

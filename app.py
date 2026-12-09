@@ -151,12 +151,47 @@ with tab1:
             for tech in suggestions:
                 with st.expander(f"{tech['id']} — {tech['name']}"):
                     st.write(tech.get("description", "")[:500])
+            multi = result.get("multi_event", {})
+            if multi.get("parent_child") or multi.get("sequences") or multi.get("behaviors"):
+                st.subheader("Analisi Multi-Evento e Minacce Avanzate")
 
+                # Sequenze
+                if multi.get("sequences"):
+                    st.warning("Sequenze sospette rilevate")
+                    for seq in multi["sequences"]:
+                        sev = seq.get("severity", "")
+                        icon = "🔴" if sev == "HIGH" else "🟡"
+                        st.write(f"{icon} *{seq['type']}* — {seq.get('description', '')}")
+
+                # Comportamenti avanzati
+                if multi.get("behaviors"):
+                    st.subheader("Comportamenti rilevati")
+                    for b in multi["behaviors"]:
+                        sev = b.get("severity", "")
+                        icon = "🔴" if sev == "HIGH" else "🟡" if sev == "MEDIUM" else "🟢"
+                        st.write(f"{icon} *{b['type']}* — {b.get('details', '')}")
+
+                # Parent-Child
+                if multi.get("parent_child"):
+                    with st.expander(f"Relazioni Parent-Child ({len(multi['parent_child'])})"):
+                        st.json(multi["parent_child"])       
+  
             st.subheader("Explainability")
             expl = result.get("explainability", {})
             st.markdown(f"*Rischio calcolato:* {expl.get('risk_level', 'N/A')}")
             st.markdown("*Spiegazione strutturata:*")
             st.markdown(expl.get("raw", "Non disponibile"))
+            st.markdown("---")
+            if st.button("📄 Genera e Scarica Report"):
+                from athena.report.generator import ReportGenerator
+                gen = ReportGenerator()
+                md = gen.generate_markdown(result)
+                st.download_button(
+                    label="Scarica Report Markdown",
+                    data=md,
+                    file_name="athena_report.md",
+                    mime="text/markdown"
+      )
 
 with tab2:
     st.markdown('<div class="cyber-card">', unsafe_allow_html=True)

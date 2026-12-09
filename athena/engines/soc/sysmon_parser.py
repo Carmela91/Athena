@@ -99,4 +99,5 @@ class SysmonParser:
             "parent_image": data.get("ParentImage"),
             "hashes": data.get("Hashes"),
             "process_guid": data.get("ProcessGuid"),
+            "parent_process_guid": data.get("ParentProcessGuid"),
         }
