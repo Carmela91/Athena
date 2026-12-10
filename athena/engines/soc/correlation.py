@@ -27,7 +27,15 @@ class CorrelationEngine:
         self.rules = self.bundle.technique_rules
         self._rules_by_id = self.bundle.rules_by_id
 
-    def analyze(self, events: list[dict]) -> dict[str, Any]:
+    def analyze(
+        self,
+        events: list[dict],
+        *,
+        enable_special: bool = True,
+        enable_yara: bool = True,
+        enable_hash_ioc: bool = True,
+    ) -> dict[str, Any]:
+        """Correlate events. Detector modules can be toggled from the Control Panel."""
         clean = [e for e in events if isinstance(e, dict) and "error" not in e]
         indexed = self._index_events(clean)
 
@@ -35,28 +43,33 @@ class CorrelationEngine:
         techniques = self._summarize_techniques(hits)
         multi = self._correlate_multi(indexed, hits)
 
-        special_hits = []
-        try:
-            special_hits.extend(SqliDetector().scan_events(indexed))
-        except Exception:
-            pass
-        try:
-            special_hits.extend(AssemblyMalwareDetector().scan_events(indexed))
-        except Exception:
-            pass
+        special_hits: list[dict[str, Any]] = []
+        if enable_special:
+            try:
+                special_hits.extend(SqliDetector().scan_events(indexed))
+            except Exception:
+                pass
+            try:
+                special_hits.extend(AssemblyMalwareDetector().scan_events(indexed))
+            except Exception:
+                pass
 
-        yara_info = {"status": "skipped"}
-        try:
-            yara_det = YaraDetector()
-            yara_info = yara_det.info()
-            special_hits.extend(yara_det.scan_events(indexed))
-        except Exception as e:
-            yara_info = {"status": f"error:{e}"}
+        yara_info: dict[str, Any] = {"status": "skipped"}
+        if enable_yara:
+            try:
+                yara_det = YaraDetector()
+                yara_info = yara_det.info()
+                special_hits.extend(yara_det.scan_events(indexed))
+            except Exception as e:
+                yara_info = {"status": f"error:{e}"}
+        else:
+            yara_info = {"status": "disabled_by_control"}
 
-        try:
-            special_hits.extend(HashIocMatcher(self.kg).scan_events(indexed))
-        except Exception:
-            pass
+        if enable_hash_ioc:
+            try:
+                special_hits.extend(HashIocMatcher(self.kg).scan_events(indexed))
+            except Exception:
+                pass
 
         techniques = self._merge_special_into_techniques(techniques, special_hits)
 
@@ -86,6 +99,11 @@ class CorrelationEngine:
                 "sources": self.bundle.sources,
                 "rules_loaded": len(self.rules),
                 "special_hits": len(special_hits),
+                "controls": {
+                    "enable_special": enable_special,
+                    "enable_yara": enable_yara,
+                    "enable_hash_ioc": enable_hash_ioc,
+                },
             },
         }
 

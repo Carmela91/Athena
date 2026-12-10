@@ -164,8 +164,19 @@ class Orchestrator:
 
         clean_events = [e for e in events if isinstance(e, dict) and "error" not in e]
 
-        # 1) deterministic correlation
-        corr = self.correlator.analyze(clean_events)
+        opts = request.options or {}
+        enable_special = bool(opts.get("enable_special", True))
+        enable_yara = bool(opts.get("enable_yara", True))
+        enable_hash_ioc = bool(opts.get("enable_hash_ioc", True))
+        enable_diagnosis = bool(opts.get("enable_diagnosis", True))
+
+        # 1) deterministic correlation (Control Panel toggles)
+        corr = self.correlator.analyze(
+            clean_events,
+            enable_special=enable_special,
+            enable_yara=enable_yara,
+            enable_hash_ioc=enable_hash_ioc,
+        )
         risk_raw = corr.get("risk") or {}
         level = str(risk_raw.get("level") or "BASSO").upper()
         if level not in {e.value for e in RiskLevel}:
@@ -259,16 +270,19 @@ class Orchestrator:
             suppressed_hits=corr.get("suppressed_hits") or [],
         )
 
-        # 3b) Differential diagnosis
-        try:
-            dx = DifferentialDiagnosisEngine().diagnose(result)
-            result.diagnosis = dx.model_dump(mode="json")
-        except Exception:
+        # 3b) Differential diagnosis (optional via Control Panel)
+        if enable_diagnosis:
+            try:
+                dx = DifferentialDiagnosisEngine().diagnose(result)
+                result.diagnosis = dx.model_dump(mode="json")
+            except Exception:
+                result.diagnosis = None
+        else:
             result.diagnosis = None
 
         # 4) LLM last — structured + validated, cannot override risk/mitre
         import os
-        enable_llm = request.options.get("enable_llm", True)
+        enable_llm = bool(opts.get("enable_llm", True))
         if os.environ.get("ATHENA_OFFLINE_LLM", "").lower() in {"1", "true", "yes"}:
             enable_llm = False
         if enable_llm:

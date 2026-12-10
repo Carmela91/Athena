@@ -36,6 +36,52 @@ st.markdown(
         border-left: 3px solid #00f5ff; background: rgba(0,30,40,0.55);
         padding: 0.75rem 1rem; margin: 0.4rem 0; border-radius: 6px;
     }
+    /* —— Control Panel (sidebar) —— */
+    section[data-testid="stSidebar"] {
+        background: linear-gradient(180deg, #06090e 0%, #0a121c 55%, #070b12 100%);
+        border-right: 1px solid rgba(0, 245, 255, 0.18);
+    }
+    section[data-testid="stSidebar"] .block-container { padding-top: 1.1rem; }
+    .cp-brand {
+        font-size: 0.72rem; letter-spacing: 0.28em; color: #00f5ff;
+        font-weight: 700; text-transform: uppercase; margin: 0 0 0.15rem 0;
+    }
+    .cp-title {
+        font-size: 1.35rem; font-weight: 800; letter-spacing: 0.12em;
+        color: #e8f7ff; margin: 0 0 0.25rem 0;
+    }
+    .cp-sub {
+        color: #5a8aa0; font-size: 0.78rem; letter-spacing: 0.04em;
+        margin-bottom: 0.85rem;
+    }
+    .cp-section {
+        font-size: 0.68rem; letter-spacing: 0.22em; color: #7ad7ff;
+        text-transform: uppercase; font-weight: 700;
+        margin: 0.9rem 0 0.45rem 0; padding-bottom: 0.25rem;
+        border-bottom: 1px solid rgba(0, 245, 255, 0.15);
+    }
+    .cp-pulse {
+        display: flex; align-items: center; gap: 0.45rem;
+        background: rgba(0, 245, 255, 0.06);
+        border: 1px solid rgba(30, 200, 224, 0.35);
+        border-radius: 8px; padding: 0.45rem 0.65rem;
+        color: #9edfff; font-size: 0.82rem; margin: 0.3rem 0;
+    }
+    .cp-dot {
+        width: 7px; height: 7px; border-radius: 50%;
+        background: #00f5ff; box-shadow: 0 0 8px #00f5ff;
+        flex-shrink: 0;
+    }
+    .cp-dot.warn { background: #ffb020; box-shadow: 0 0 8px #ffb020; }
+    .cp-dot.off { background: #3a4a55; box-shadow: none; }
+    .cp-case {
+        background: rgba(122, 92, 255, 0.08);
+        border: 1px solid rgba(122, 92, 255, 0.35);
+        border-radius: 8px; padding: 0.55rem 0.7rem;
+        color: #d8e8ff; font-size: 0.82rem; margin: 0.35rem 0 0.5rem 0;
+    }
+    .cp-case b { color: #c4b5ff; }
+    .cp-hint { color: #5a7a8a; font-size: 0.72rem; margin-top: 0.15rem; }
 </style>
 """,
     unsafe_allow_html=True,
@@ -104,31 +150,162 @@ def get_orchestrator():
 orch = get_orchestrator()
 kg_stats = orch.kg.stats()
 
+# ── Control Panel session defaults ───────────────────────────────────────
+_CP_DEFAULTS = {
+    "cp_profile": "Full DFIR",
+    "cp_enable_llm": True,
+    "cp_enable_special": True,
+    "cp_enable_yara": True,
+    "cp_enable_hash_ioc": True,
+    "cp_enable_diagnosis": True,
+    "cp_min_severity": "low",
+    "cp_min_confidence": 0.0,
+}
+for _k, _v in _CP_DEFAULTS.items():
+    if _k not in st.session_state:
+        st.session_state[_k] = _v
+
+_SEV_RANK = {"low": 0, "medium": 1, "high": 2, "critical": 3, "info": 0}
+
+
+def _pipeline_options() -> dict:
+    """Build AnalysisRequest.options from Control Panel state."""
+    return {
+        "enable_llm": bool(st.session_state.get("cp_enable_llm", True)),
+        "enable_special": bool(st.session_state.get("cp_enable_special", True)),
+        "enable_yara": bool(st.session_state.get("cp_enable_yara", True)),
+        "enable_hash_ioc": bool(st.session_state.get("cp_enable_hash_ioc", True)),
+        "enable_diagnosis": bool(st.session_state.get("cp_enable_diagnosis", True)),
+    }
+
+
+def _apply_profile(profile: str) -> None:
+    """Map investigation profile → engine toggles (risk stays deterministic)."""
+    presets = {
+        "Full DFIR": (True, True, True, True, True),
+        "Fast": (False, True, False, True, True),
+        "Rules only": (False, False, False, False, False),
+        "Malware focus": (True, True, True, True, True),
+    }
+    llm, special, yara, hash_ioc, dx = presets.get(profile, presets["Full DFIR"])
+    st.session_state.cp_enable_llm = llm
+    st.session_state.cp_enable_special = special
+    st.session_state.cp_enable_yara = yara
+    st.session_state.cp_enable_hash_ioc = hash_ioc
+    st.session_state.cp_enable_diagnosis = dx
+
+
+def _passes_view_filters(severity: str | None, confidence: float | None) -> bool:
+    min_sev = str(st.session_state.get("cp_min_severity") or "low").lower()
+    min_conf = float(st.session_state.get("cp_min_confidence") or 0.0)
+    sev = str(severity or "low").lower()
+    if _SEV_RANK.get(sev, 0) < _SEV_RANK.get(min_sev, 0):
+        return False
+    try:
+        conf = float(confidence if confidence is not None else 0.0)
+    except (TypeError, ValueError):
+        conf = 0.0
+    return conf >= min_conf
+
+
 with st.sidebar:
-    st.markdown("### Stato sistema")
+    st.markdown('<div class="cp-brand">ATHENA DFIR</div>', unsafe_allow_html=True)
+    st.markdown('<div class="cp-title">CONTROL PANEL</div>', unsafe_allow_html=True)
     st.markdown(
-        f'<div class="status-box">● KG nodes: {kg_stats.get("node_count", 0)} · edges: {kg_stats.get("edge_count", 0)}</div>',
+        '<div class="cp-sub">pipeline · view · case — local-first</div>',
         unsafe_allow_html=True,
     )
+    st.markdown('<div class="cp-section">Pipeline</div>', unsafe_allow_html=True)
+    _profiles = ["Full DFIR", "Fast", "Rules only", "Malware focus"]
+    _prof_idx = (
+        _profiles.index(st.session_state.cp_profile)
+        if st.session_state.cp_profile in _profiles
+        else 0
+    )
+    profile = st.selectbox(
+        "Profilo indagine",
+        _profiles,
+        index=_prof_idx,
+        key="cp_profile_select",
+        help="Preset rapidi. Override i moduli sotto se serve.",
+    )
+    if profile != st.session_state.cp_profile:
+        st.session_state.cp_profile = profile
+        _apply_profile(profile)
+
+    st.toggle("LLM narrative (Ollama)", key="cp_enable_llm",
+              help="Narrativa JSON validata. Non altera risk né MITRE.")
+    st.toggle("Special detectors (SQLi / assembly)", key="cp_enable_special",
+              help="Euristiche SQLi, .NET/assembly, shellcode.")
+    st.toggle("YARA locale", key="cp_enable_yara",
+              help="Regole .yar locali (pip install -e '.[yara]').")
+    st.toggle("Hash → KG IOC", key="cp_enable_hash_ioc",
+              help="Match hash telemetria vs IOC nel Knowledge Graph.")
+    st.toggle("Differential diagnosis", key="cp_enable_diagnosis",
+              help="Ipotesi concorrenti + counterfactual.")
+    st.markdown(
+        '<div class="cp-hint">Risk score sempre deterministico. LLM solo narrativa.</div>',
+        unsafe_allow_html=True,
+    )
+
+    st.markdown('<div class="cp-section">View</div>', unsafe_allow_html=True)
+    st.select_slider(
+        "Severità minima",
+        options=["low", "medium", "high", "critical"],
+        key="cp_min_severity",
+        help="Filtra findings in UI (export resta completo).",
+    )
+    st.slider(
+        "Confidence minima",
+        min_value=0.0,
+        max_value=1.0,
+        step=0.05,
+        key="cp_min_confidence",
+        help="Nasconde finding sotto soglia nella UI.",
+    )
+
+    st.markdown('<div class="cp-section">Case</div>', unsafe_allow_html=True)
+    _last = st.session_state.get("last_result")
+    if _last and _last.get("status") != "error":
+        _risk = _last.get("risk") or {}
+        _src = _last.get("source_file") or _last.get("file") or "case"
+        try:
+            _src_name = Path(str(_src)).name
+        except Exception:
+            _src_name = str(_src)
+        st.markdown(
+            f'<div class="cp-case"><b>LAST</b> {_src_name}<br/>'
+            f'risk={_risk.get("level", "n/a")} ({_risk.get("score", 0)}) · '
+            f'findings={len(_last.get("findings") or [])} · '
+            f'ioc={len(_last.get("iocs") or [])}</div>',
+            unsafe_allow_html=True,
+        )
+    else:
+        st.markdown(
+            '<div class="cp-case"><b>LAST</b> nessun case in sessione</div>',
+            unsafe_allow_html=True,
+        )
+    c_clear, c_demo = st.columns(2)
+    with c_clear:
+        if st.button("Clear", use_container_width=True, help="Svuota last_result"):
+            st.session_state.pop("last_result", None)
+            st.rerun()
+    with c_demo:
+        if st.button("Demo", use_container_width=True, help="Analizza test_advanced.json"):
+            st.session_state["cp_run_demo"] = True
+            st.rerun()
+
+    st.markdown('<div class="cp-section">System</div>', unsafe_allow_html=True)
     tech_n = len(getattr(orch.kg, "techniques", {}) or {})
-    st.markdown(
-        f'<div class="status-box">● MITRE techniques loaded: {tech_n}</div>',
-        unsafe_allow_html=True,
-    )
     rules_n = len(getattr(orch.correlator, "rules", []) or [])
-    st.markdown(
-        f'<div class="status-box">● Detection rules: {rules_n}</div>',
-        unsafe_allow_html=True,
-    )
     try:
         from athena.engines.soc.detectors.yara_scan import YaraDetector
         _yi = YaraDetector().info()
-        st.markdown(
-            f'<div class="status-box">● YARA: {_yi.get("status")} · rules={len(_yi.get("rule_files") or [])}</div>',
-            unsafe_allow_html=True,
-        )
+        _yara_label = f"{_yi.get('status')} · {len(_yi.get('rule_files') or [])} rules"
+        _yara_dot = "cp-dot" if _yi.get("status") == "ok" else "cp-dot warn"
     except Exception:
-        st.markdown('<div class="status-box">● YARA: n/d</div>', unsafe_allow_html=True)
+        _yara_label = "n/d"
+        _yara_dot = "cp-dot off"
     try:
         _hn = sum(
             1
@@ -137,15 +314,30 @@ with st.sidebar:
         )
     except Exception:
         _hn = 0
-    st.markdown(
-        f'<div class="status-box">● Hash IOC in KG: {_hn}</div>',
-        unsafe_allow_html=True,
-    )
-    enable_llm = st.toggle("LLM narrative (Ollama)", value=True)
-    st.caption("Il risk score resta deterministico anche con LLM attivo.")
-    st.markdown("---")
-    st.markdown("**Modalità indagine**")
-    st.caption("Timeline · Process tree · Evidence refs · IOC · Graph paths")
+    with st.expander("Pulse", expanded=False):
+        st.markdown(
+            f'<div class="cp-pulse"><span class="cp-dot"></span>'
+            f'KG {kg_stats.get("node_count", 0)}n · {kg_stats.get("edge_count", 0)}e</div>',
+            unsafe_allow_html=True,
+        )
+        st.markdown(
+            f'<div class="cp-pulse"><span class="cp-dot"></span>'
+            f'MITRE {tech_n} · rules {rules_n}</div>',
+            unsafe_allow_html=True,
+        )
+        st.markdown(
+            f'<div class="cp-pulse"><span class="{_yara_dot}"></span>'
+            f'YARA {_yara_label}</div>',
+            unsafe_allow_html=True,
+        )
+        st.markdown(
+            f'<div class="cp-pulse"><span class="cp-dot"></span>Hash IOC {_hn}</div>',
+            unsafe_allow_html=True,
+        )
+        _opts_now = _pipeline_options()
+        st.caption(f"Moduli attivi: {sum(1 for v in _opts_now.values() if v)}/{len(_opts_now)}")
+
+enable_llm = bool(st.session_state.get("cp_enable_llm", True))
 
 tab_case, tab_dx, tab_mitre, tab_kg, tab_info = st.tabs(
     ["📁 CASE / LOG", "🧠 DIAGNOSI", "🔍 MITRE / IOC", "🕸️ KNOWLEDGE GRAPH", "ℹ️ METODO"]
@@ -177,7 +369,7 @@ def _show_result(result: dict):
 
     risk = result.get("risk") or {}
     expl = result.get("explainability") or {}
-    findings = result.get("findings") or []
+    findings_all = result.get("findings") or []
     evidence = result.get("evidence") or []
     forensic = result.get("forensic") or {}
     graph = result.get("graph") or {}
@@ -185,13 +377,35 @@ def _show_result(result: dict):
     suggestions = result.get("mitre_suggestions") or []
     narrative = expl.get("narrative") or {}
 
+    # View filters from Control Panel (display only — exports stay full-fidelity)
+    findings = [
+        f
+        for f in findings_all
+        if _passes_view_filters(f.get("severity"), f.get("confidence"))
+    ]
+    special_all = result.get("special_hits") or []
+    special_hits_view = [
+        h
+        for h in special_all
+        if _passes_view_filters(h.get("severity"), h.get("confidence"))
+    ]
+
     c1, c2, c3, c4, c5 = st.columns(5)
     c1.metric("Eventi", result.get("events_parsed", 0))
-    c2.metric("Findings", len(findings))
+    c2.metric(
+        "Findings",
+        f"{len(findings)}/{len(findings_all)}"
+        if len(findings) != len(findings_all)
+        else len(findings_all),
+    )
     c3.metric("MITRE", len(suggestions))
     c4.metric("IOC", len(iocs))
     c5.metric("Rischio", f"{risk.get('level', expl.get('risk_level', 'n/a'))} ({risk.get('score', 0)})")
-
+    if len(findings) != len(findings_all):
+        st.caption(
+            f"Vista filtrata Control Panel: {len(findings)}/{len(findings_all)} findings "
+            f"(sev≥{st.session_state.get('cp_min_severity')} · conf≥{st.session_state.get('cp_min_confidence')})"
+        )
     st.markdown("### Summary")
     st.info(result.get("summary") or expl.get("raw") or "N/A")
 
@@ -258,8 +472,7 @@ def _show_result(result: dict):
                     st.json(tech["evidence"])
 
     with right:
-        special = result.get("special_hits") or []
-        if special:
+        if special_hits_view:
             st.markdown("### SQLi / Assembly / YARA / Hash IOC detections")
             st.caption(
                 "Detector specializzati + YARA locale opzionale + hash match su KG IOC (no cloud)"
@@ -276,7 +489,7 @@ def _show_result(result: dict):
                         "token": h.get("matched_token"),
                         "mitre": ", ".join(h.get("mitre") or []),
                     }
-                    for h in special
+                    for h in special_hits_view
                 ],
                 use_container_width=True,
                 hide_index=True,
@@ -385,6 +598,11 @@ def _show_result(result: dict):
 
 with tab_case:
     st.markdown("#### Carica telemetria (Sysmon JSON/XML) per case forense")
+    _pipe = _pipeline_options()
+    _active = [k.replace("enable_", "") for k, v in _pipe.items() if v]
+    st.caption(
+        "Control Panel → " + (" · ".join(_active) if _active else "solo rules YAML")
+    )
     uploaded = st.file_uploader("File case", type=["json", "xml"])
     col_a, col_b = st.columns([1, 1])
     with col_a:
@@ -392,16 +610,17 @@ with tab_case:
     with col_b:
         demo = st.button("🧪 Demo test_advanced.json", use_container_width=True)
 
-    if demo:
+    # Demo from CASE tab or Control Panel sidebar
+    if demo or st.session_state.pop("cp_run_demo", False):
         demo_path = Path(__file__).resolve().parent / "test_advanced.json"
         if not demo_path.exists():
             st.error("test_advanced.json non trovato")
         else:
-            with st.spinner("Analisi demo..."):
+            with st.spinner("Analisi demo (Control Panel options)..."):
                 req = AnalysisRequest(
                     intent=Intent.ANALYZE_LOGS,
                     raw_input=str(demo_path),
-                    options={"enable_llm": enable_llm},
+                    options=_pipeline_options(),
                 )
                 result_obj = orch.run(req)
                 result = result_obj.to_legacy_dict()
@@ -420,7 +639,7 @@ with tab_case:
                     req = AnalysisRequest(
                         intent=Intent.ANALYZE_LOGS,
                         raw_input=tmp_path,
-                        options={"enable_llm": enable_llm},
+                        options=_pipeline_options(),
                     )
                     result_obj = orch.run(req)
                     result = result_obj.to_legacy_dict()
