@@ -45,7 +45,7 @@ st.markdown(
         border-left: 3px solid #00E5FF; background: rgba(0,30,40,0.55);
         padding: 0.75rem 1rem; margin: 0.4rem 0; border-radius: 6px;
     }
-/* === Mission Control Console v1.3 === */
+/* === Mission Control Console v1.3.1 === */
     section[data-testid="stSidebar"],
     section[data-testid="stSidebar"] > div,
     section[data-testid="stSidebar"] > div > div {
@@ -73,7 +73,8 @@ st.markdown(
     section[data-testid="stSidebar"] [data-testid="stVerticalBlock"] {
         gap: 0.18rem !important;
     }
-    section[data-testid="stSidebar"] .stMarkdown p { margin-bottom: 0.04rem !important; }
+    section[data-testid="stSidebar"] .stMarkdown p { margin-bottom: 0.08rem !important; }
+    section[data-testid="stSidebar"] .cp-header p { margin: 0 !important; line-height: inherit !important; }
     section[data-testid="stSidebar"] label,
     section[data-testid="stSidebar"] [data-testid="stWidgetLabel"] p {
         font-size: 0.76rem !important; color: #b8d4e0 !important; font-weight: 500 !important;
@@ -152,23 +153,88 @@ st.markdown(
         background-color: rgba(0, 229, 255, 0.35) !important;
     }
 
+    /* Header block — no overlap, clear vertical rhythm */
+    .cp-header {
+        display: block;
+        margin: 0 0 0.55rem 0;
+        padding: 0.15rem 0 0.5rem 0;
+        border-bottom: 1px solid rgba(0, 229, 255, 0.12);
+    }
+    .cp-header .cp-brand,
+    .cp-header .cp-title,
+    .cp-header .cp-sub,
+    .cp-header .cp-domains {
+        display: block;
+        position: static;
+        float: none;
+        clear: both;
+        white-space: normal;
+        overflow: visible;
+        text-overflow: unset;
+    }
     .cp-brand {
-        font-size: 0.58rem; letter-spacing: 0.34em; color: #00E5FF;
-        font-weight: 700; text-transform: uppercase; margin: 0; line-height: 1.15;
+        font-size: 0.62rem; letter-spacing: 0.3em; color: #00E5FF;
+        font-weight: 700; text-transform: uppercase;
+        margin: 0 0 0.35rem 0; line-height: 1.45; padding: 0;
     }
     .cp-title {
-        font-size: 0.98rem; font-weight: 800; letter-spacing: 0.18em;
-        color: #e8f7ff; margin: 0.02rem 0 0.04rem 0; line-height: 1.1;
+        font-size: 1.05rem; font-weight: 800; letter-spacing: 0.14em;
+        color: #e8f7ff; margin: 0 0 0.4rem 0; line-height: 1.35; padding: 0;
     }
     .cp-sub {
-        color: #5a7a8c; font-size: 0.6rem; letter-spacing: 0.12em;
-        margin: 0; text-transform: uppercase;
+        color: #5a7a8c; font-size: 0.62rem; letter-spacing: 0.1em;
+        margin: 0 0 0.35rem 0; line-height: 1.45; text-transform: uppercase; padding: 0;
     }
     .cp-domains {
-        color: #7a9aab; font-size: 0.58rem; letter-spacing: 0.08em;
-        margin: 0.12rem 0 0.28rem 0; line-height: 1.25;
-        padding-bottom: 0.28rem;
-        border-bottom: 1px solid rgba(0, 229, 255, 0.1);
+        color: #7a9aab; font-size: 0.58rem; letter-spacing: 0.07em;
+        margin: 0; line-height: 1.5; padding: 0; border: none;
+    }
+    /* help icons discreet */
+    section[data-testid="stSidebar"] [data-testid="stTooltipHoverTarget"],
+    section[data-testid="stSidebar"] [data-testid="tooltipHoverTarget"],
+    section[data-testid="stSidebar"] .stTooltipIcon,
+    section[data-testid="stSidebar"] span[data-testid="stIconMaterial"] {
+        opacity: 0.35 !important;
+        transform: scale(0.82);
+    }
+    /* compact sliders */
+    section[data-testid="stSidebar"] [data-testid="stSlider"] {
+        padding-bottom: 0.15rem !important;
+    }
+    section[data-testid="stSidebar"] [data-testid="stTickBarMin"],
+    section[data-testid="stSidebar"] [data-testid="stTickBarMax"] {
+        font-size: 0.58rem !important; color: #6a8290 !important;
+    }
+    /* custom engine switches (button-based, never red) */
+    .cp-sw-lab {
+        font-size: 0.78rem; color: #c5e2ef; line-height: 1.7;
+        padding-top: 0.15rem;
+    }
+    section[data-testid="stSidebar"] button[kind="primary"] {
+        background: #00E5FF !important;
+        border: 1px solid #00E5FF !important;
+        color: #041018 !important;
+        font-weight: 700 !important;
+        letter-spacing: 0.06em !important;
+        box-shadow: 0 0 8px rgba(0, 229, 255, 0.3) !important;
+    }
+    section[data-testid="stSidebar"] button[kind="primary"]:hover {
+        background: #33ebff !important;
+        color: #041018 !important;
+        border-color: #33ebff !important;
+    }
+    section[data-testid="stSidebar"] button[kind="secondary"] {
+        background: #39424E !important;
+        border: 1px solid rgba(255,255,255,0.08) !important;
+        color: #c8d2dc !important;
+        font-weight: 600 !important;
+        letter-spacing: 0.06em !important;
+        box-shadow: none !important;
+    }
+    section[data-testid="stSidebar"] button[kind="secondary"]:hover {
+        border-color: rgba(0, 229, 255, 0.35) !important;
+        color: #00E5FF !important;
+        background: #2a333c !important;
     }
     .cp-section {
         font-size: 0.56rem; letter-spacing: 0.2em; color: #00E5FF;
@@ -405,21 +471,38 @@ def _passes_view_filters(severity: str | None, confidence: float | None) -> bool
 
 
 with st.sidebar:
-    st.markdown('<div class="cp-brand">ATHENA DFIR</div>', unsafe_allow_html=True)
-    st.markdown('<div class="cp-title">CONTROL PANEL</div>', unsafe_allow_html=True)
     st.markdown(
-        '<div class="cp-sub">mission control · local-first</div>',
-        unsafe_allow_html=True,
-    )
-    st.markdown(
-        '<div class="cp-domains">DFIR · SOC · THREAT INTEL · KNOWLEDGE GRAPH</div>',
+        (
+            '<div class="cp-header">'
+            '<div class="cp-brand">ATHENA DFIR</div>'
+            '<div class="cp-title">CONTROL PANEL</div>'
+            '<div class="cp-sub">mission control · local-first</div>'
+            '<div class="cp-domains">DFIR · SOC · THREAT INTEL · KNOWLEDGE GRAPH</div>'
+            "</div>"
+        ),
         unsafe_allow_html=True,
     )
 
-    # ── SITUATION REPORT ─────────────────────────────────────────────────
-    st.markdown('<div class="cp-section">Situation Report</div>', unsafe_allow_html=True)
+    def _cp_switch(label: str, key: str) -> None:
+        """Cyan/gray engine switch — never uses Streamlit red toggle."""
+        on = bool(st.session_state.get(key, True))
+        lab, ctl = st.columns([3.2, 1.15], gap="small")
+        with lab:
+            st.markdown(f'<div class="cp-sw-lab">{label}</div>', unsafe_allow_html=True)
+        with ctl:
+            if st.button(
+                "ON" if on else "OFF",
+                key=f"swbtn_{key}",
+                type="primary" if on else "secondary",
+                use_container_width=True,
+            ):
+                st.session_state[key] = not on
+                st.rerun()
+
+    # ── SITUATION REPORT (only with active case) ─────────────────────────
     _last_sr = st.session_state.get("last_result")
     if _last_sr and _last_sr.get("status") != "error":
+        st.markdown('<div class="cp-section">Situation Report</div>', unsafe_allow_html=True)
         _rk = _last_sr.get("risk") or {}
         _lvl = str(_rk.get("level") or "n/a").upper()
         _findings_sr = _last_sr.get("findings") or []
@@ -446,7 +529,6 @@ with st.sidebar:
         _lvl_cls = re.sub(r"[^a-z]", "", _lvl.lower())
         _sit = (
             '<div class="cp-sitrep">'
-            '<div class="cp-sitrep-title">Situation Report</div>'
             f'<div class="cp-sitrep-row"><span class="k">Risk Level</span>'
             f'<span class="v {_lvl_cls}">{_lvl}</span></div>'
             f'<div class="cp-sitrep-row"><span class="k">Confidence</span>'
@@ -460,25 +542,6 @@ with st.sidebar:
             "</div>"
         )
         st.markdown(_sit, unsafe_allow_html=True)
-    else:
-        st.markdown(
-            (
-                '<div class="cp-sitrep">'
-                '<div class="cp-sitrep-title">Situation Report</div>'
-                '<div class="cp-sitrep-row"><span class="k">Risk Level</span>'
-                '<span class="v idle">—</span></div>'
-                '<div class="cp-sitrep-row"><span class="k">Confidence</span>'
-                '<span class="v idle">—</span></div>'
-                '<div class="cp-sitrep-row"><span class="k">Findings</span>'
-                '<span class="v idle">0</span></div>'
-                '<div class="cp-sitrep-row"><span class="k">IOC</span>'
-                '<span class="v idle">0</span></div>'
-                '<div class="cp-sitrep-row"><span class="k">Status</span>'
-                '<span class="v idle">Idle</span></div>'
-                "</div>"
-            ),
-            unsafe_allow_html=True,
-        )
 
     # ── PIPELINE ─────────────────────────────────────────────────────────
     st.markdown('<div class="cp-section">Pipeline</div>', unsafe_allow_html=True)
@@ -506,7 +569,6 @@ with st.sidebar:
         _profiles,
         index=_prof_idx,
         key="cp_profile_select",
-        help="Modalità operative SOC/DFIR. Override i motori in Analysis Settings.",
     )
     if profile != st.session_state.cp_profile:
         st.session_state.cp_profile = profile
@@ -531,74 +593,40 @@ with st.sidebar:
 
     # ── ANALYSIS SETTINGS ────────────────────────────────────────────────
     st.markdown('<div class="cp-section">Analysis Settings</div>', unsafe_allow_html=True)
-    st.toggle(
-        "LLM Narrative",
-        key="cp_enable_llm",
-        help="Narrativa JSON validata (Ollama). Non altera risk né MITRE.",
-    )
-    st.toggle(
-        "Special Detectors",
-        key="cp_enable_special",
-        help="SQLi / assembly / shellcode heuristics.",
-    )
-    st.toggle(
-        "YARA Local",
-        key="cp_enable_yara",
-        help="Regole .yar locali (pip install -e '.[yara]').",
-    )
-    st.toggle(
-        "Hash → KG IOC",
-        key="cp_enable_hash_ioc",
-        help="Match hash telemetria vs IOC nel Knowledge Graph.",
-    )
-    st.toggle(
-        "Differential Diagnosis",
-        key="cp_enable_diagnosis",
-        help="Ipotesi concorrenti + counterfactual.",
-    )
+    _cp_switch("LLM Narrative", "cp_enable_llm")
+    _cp_switch("Special Detectors", "cp_enable_special")
+    _cp_switch("YARA Local", "cp_enable_yara")
+    _cp_switch("Hash → KG IOC", "cp_enable_hash_ioc")
+    _cp_switch("Differential Diagnosis", "cp_enable_diagnosis")
     st.markdown(
-        '<div class="cp-hint">Risk score deterministico · LLM solo narrativa</div>',
+        '<div class="cp-hint">Risk deterministico · LLM solo narrativa</div>',
         unsafe_allow_html=True,
     )
 
     # ── VIEW FILTERS ─────────────────────────────────────────────────────
     st.markdown('<div class="cp-section">View Filters</div>', unsafe_allow_html=True)
     _sev_opts = ["low", "medium", "high", "critical"]
-    _sev_labels = {"low": "LOW", "medium": "MEDIUM", "high": "HIGH", "critical": "CRITICAL"}
+    _sev_labels = {"low": "LOW", "medium": "MED", "high": "HIGH", "critical": "CRIT"}
     st.select_slider(
-        "Severity Threshold",
+        "Severity",
         options=_sev_opts,
         format_func=lambda x: _sev_labels.get(x, str(x).upper()),
         key="cp_min_severity",
-        help="Filtra findings in UI (export resta completo).",
+        label_visibility="visible",
     )
-    st.markdown(
-        '<div class="cp-filter-val">Selected: {0}</div>'.format(
-            _sev_labels.get(str(st.session_state.get("cp_min_severity") or "low").lower(), "LOW")
-        ),
-        unsafe_allow_html=True,
-    )
-    # confidence as 0-100% UI, stored 0.0-1.0
     if "cp_min_confidence_pct" not in st.session_state:
         st.session_state.cp_min_confidence_pct = int(
             round(float(st.session_state.get("cp_min_confidence") or 0.0) * 100)
         )
     st.slider(
-        "Confidence Threshold",
+        "Confidence",
         min_value=0,
         max_value=100,
         step=5,
         key="cp_min_confidence_pct",
         format="%d%%",
-        help="Nasconde finding sotto soglia nella UI.",
     )
     st.session_state.cp_min_confidence = float(st.session_state.cp_min_confidence_pct) / 100.0
-    st.markdown(
-        '<div class="cp-filter-val">Selected: {0}%</div>'.format(
-            int(st.session_state.cp_min_confidence_pct)
-        ),
-        unsafe_allow_html=True,
-    )
 
     # ── CASE STATUS ──────────────────────────────────────────────────────
     st.markdown('<div class="cp-section">Case Status</div>', unsafe_allow_html=True)
@@ -629,16 +657,16 @@ with st.sidebar:
         )
     c_clear, c_demo = st.columns(2)
     with c_clear:
-        if st.button("Clear", use_container_width=True, help="Svuota last_result"):
+        if st.button("Clear", use_container_width=True, type="secondary"):
             st.session_state.pop("last_result", None)
             st.rerun()
     with c_demo:
-        if st.button("Demo", use_container_width=True, help="Analizza test_advanced.json"):
+        if st.button("Demo", use_container_width=True, type="secondary"):
             st.session_state["cp_run_demo"] = True
             st.rerun()
 
-    # ── SYSTEM HEALTH ────────────────────────────────────────────────────
-    st.markdown('<div class="cp-section">System Health</div>', unsafe_allow_html=True)
+    # ── PULSE ────────────────────────────────────────────────────────────
+    st.markdown('<div class="cp-section">Pulse</div>', unsafe_allow_html=True)
     tech_n = len(getattr(orch.kg, "techniques", {}) or {})
     rules_n = len(getattr(orch.correlator, "rules", []) or [])
     try:
