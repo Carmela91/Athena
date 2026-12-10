@@ -1,4 +1,5 @@
 import json
+import re
 import os
 import tempfile
 from pathlib import Path
@@ -44,144 +45,231 @@ st.markdown(
         border-left: 3px solid #00E5FF; background: rgba(0,30,40,0.55);
         padding: 0.75rem 1rem; margin: 0.4rem 0; border-radius: 6px;
     }
-/* === Mission Control Console v1.2 === */
-section[data-testid="stSidebar"],
-section[data-testid="stSidebar"] > div,
-section[data-testid="stSidebar"] > div > div {
-    border-right: none !important;
-    outline: none !important;
-}
-section[data-testid="stSidebar"] {
-    background: linear-gradient(180deg, #080c12 0%, #0a1018 50%, #070b10 100%);
-    box-shadow: none !important;
-}
-/* soft depth only — no hard vertical separator line */
-section[data-testid="stSidebar"] > div {
-    box-shadow: inset -18px 0 32px -24px rgba(0, 229, 255, 0.10);
-}
-/* hide Streamlit resize/separator rail if present */
-div[data-testid="stSidebarCollapsedControl"],
-section[data-testid="stSidebar"] [data-testid="stSidebarNavSeparator"] {
-    border: none !important;
-    box-shadow: none !important;
-}
-section[data-testid="stSidebar"] .block-container {
-    padding: 0.5rem 0.7rem 0.65rem 0.7rem !important;
-}
-section[data-testid="stSidebar"] [data-testid="stElementContainer"] {
-    margin-bottom: 0.1rem !important;
-}
-section[data-testid="stSidebar"] [data-testid="stVerticalBlock"] {
-    gap: 0.25rem !important;
-}
-section[data-testid="stSidebar"] .stMarkdown p { margin-bottom: 0.1rem !important; }
-section[data-testid="stSidebar"] label,
-section[data-testid="stSidebar"] [data-testid="stWidgetLabel"] p {
-    font-size: 0.8rem !important; color: #c5e2ef !important;
-}
-section[data-testid="stSidebar"] div[data-baseweb="select"] > div {
-    background-color: rgba(0, 229, 255, 0.06) !important;
-    border-color: rgba(0, 229, 255, 0.28) !important;
-    min-height: 1.9rem !important; font-size: 0.82rem !important;
-}
-section[data-testid="stSidebar"] .stButton > button {
-    border-radius: 6px !important; min-height: 1.9rem !important;
-    padding-top: 0.2rem !important; padding-bottom: 0.2rem !important;
-    font-size: 0.78rem !important; letter-spacing: 0.04em;
-    border: 1px solid rgba(0, 229, 255, 0.35) !important;
-    background: rgba(0, 229, 255, 0.08) !important; color: #e8f7ff !important;
-}
-section[data-testid="stSidebar"] .stButton > button:hover {
-    border-color: #00E5FF !important;
-    background: rgba(0, 229, 255, 0.16) !important; color: #00E5FF !important;
-}
-section[data-testid="stSidebar"] [data-baseweb="switch"] > div {
-    background-color: #1a2733 !important; height: 18px !important; min-width: 34px !important;
-}
-section[data-testid="stSidebar"] [data-baseweb="switch"][aria-checked="true"] > div,
-section[data-testid="stSidebar"] [data-baseweb="switch"] > div[data-checked="true"] {
-    background-color: #00E5FF !important;
-    box-shadow: 0 0 10px rgba(0, 229, 255, 0.45);
-}
-section[data-testid="stSidebar"] [data-baseweb="switch"] > div[style*="rgb(255, 75"],
-section[data-testid="stSidebar"] [data-baseweb="switch"] > div[style*="rgb(255,43"],
-section[data-testid="stSidebar"] [data-baseweb="switch"] > div[style*="rgb(255, 82"] {
-    background-color: #00E5FF !important;
-    box-shadow: 0 0 10px rgba(0, 229, 255, 0.4);
-}
-section[data-testid="stSidebar"] div[data-baseweb="slider"] div[role="slider"] {
-    background-color: #00E5FF !important;
-    box-shadow: 0 0 6px rgba(0, 229, 255, 0.5);
-}
-.cp-brand {
-    font-size: 0.62rem; letter-spacing: 0.32em; color: #00E5FF;
-    font-weight: 700; text-transform: uppercase; margin: 0; line-height: 1.2;
-}
-.cp-title {
-    font-size: 1.05rem; font-weight: 800; letter-spacing: 0.16em;
-    color: #e8f7ff; margin: 0.05rem 0 0.08rem 0; line-height: 1.15;
-}
-.cp-sub {
-    color: #5a7a8c; font-size: 0.66rem; letter-spacing: 0.1em;
-    margin: 0 0 0.3rem 0; text-transform: uppercase;
-}
-.cp-section {
-    font-size: 0.6rem; letter-spacing: 0.2em; color: #00E5FF;
-    text-transform: uppercase; font-weight: 700;
-    margin: 0.5rem 0 0.22rem 0; padding: 0 0 0.15rem 0;
-    border-bottom: 1px solid rgba(0, 229, 255, 0.12);
-    display: flex; align-items: center; gap: 0.35rem;
-}
-.cp-section::before {
-    content: ""; width: 5px; height: 5px; border-radius: 1px;
-    background: #00E5FF; box-shadow: 0 0 5px #00E5FF; flex-shrink: 0;
-}
-.cp-hint { color: #5a7a8a; font-size: 0.64rem; margin: 0.05rem 0 0.1rem 0; line-height: 1.25; }
-.cp-engines { display: flex; flex-wrap: wrap; gap: 0.25rem; margin: 0.12rem 0 0.2rem 0; }
-.cp-chip {
-    font-size: 0.6rem; letter-spacing: 0.03em; padding: 0.1rem 0.38rem;
-    border-radius: 999px; border: 1px solid rgba(0, 229, 255, 0.28);
-    background: rgba(0, 229, 255, 0.07); color: #9edfff; white-space: nowrap;
-}
-.cp-chip.on { border-color: rgba(0,255,179,0.45); background: rgba(0,255,179,0.08); color: #00FFB3; }
-.cp-chip.off { border-color: rgba(90,110,120,0.35); background: rgba(20,28,36,0.6); color: #6a7a85; }
-.cp-case {
-    background: rgba(124, 92, 255, 0.07); border: 1px solid rgba(124, 92, 255, 0.28);
-    border-radius: 6px; padding: 0.38rem 0.5rem; color: #d8e8ff;
-    font-size: 0.72rem; margin: 0.12rem 0 0.25rem 0; line-height: 1.3;
-}
-.cp-case b { color: #b8a6ff; font-weight: 700; letter-spacing: 0.06em; font-size: 0.64rem; }
-.cp-dot {
-    width: 6px; height: 6px; border-radius: 50%; background: #00E5FF;
-    box-shadow: 0 0 6px #00E5FF; flex-shrink: 0; display: inline-block;
-}
-.cp-dot.ok { background: #00FFB3; box-shadow: 0 0 6px #00FFB3; }
-.cp-dot.warn { background: #FFC857; box-shadow: 0 0 6px #FFC857; }
-.cp-dot.off { background: #3a4a55; box-shadow: none; }
-.cp-dot.crit { background: #FF5C7A; box-shadow: 0 0 6px #FF5C7A; }
-.cp-health {
-    background: rgba(0, 229, 255, 0.04); border: 1px solid rgba(0, 229, 255, 0.18);
-    border-radius: 8px; padding: 0.4rem 0.5rem; margin: 0.08rem 0 0.15rem 0;
-    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-}
-.cp-health-title {
-    font-size: 0.6rem; letter-spacing: 0.18em; text-transform: uppercase;
-    color: #7C5CFF; font-weight: 700; margin: 0 0 0.3rem 0;
-}
-.cp-health-row {
-    display: grid; grid-template-columns: 10px minmax(0, 1.2fr) minmax(0, 1fr);
-    align-items: center; gap: 0.3rem; padding: 0.1rem 0;
-    font-size: 0.66rem; line-height: 1.2;
-    border-bottom: 1px solid rgba(255,255,255,0.03);
-}
-.cp-health-row:last-of-type { border-bottom: none; }
-.cp-health-row .k { color: #9eb6c4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.cp-health-row .v { color: #e8f7ff; text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.cp-health-foot {
-    margin-top: 0.28rem; padding-top: 0.25rem;
-    border-top: 1px solid rgba(0, 229, 255, 0.12);
-    font-size: 0.66rem; color: #00FFB3; letter-spacing: 0.04em;
-}
+/* === Mission Control Console v1.3 === */
+    section[data-testid="stSidebar"],
+    section[data-testid="stSidebar"] > div,
+    section[data-testid="stSidebar"] > div > div {
+        border-right: none !important;
+        outline: none !important;
+    }
+    section[data-testid="stSidebar"] {
+        background: linear-gradient(180deg, #070b10 0%, #0a1018 55%, #06090e 100%);
+        box-shadow: none !important;
+    }
+    section[data-testid="stSidebar"] > div {
+        box-shadow: inset -16px 0 28px -24px rgba(0, 229, 255, 0.08);
+    }
+    div[data-testid="stSidebarCollapsedControl"],
+    section[data-testid="stSidebar"] [data-testid="stSidebarNavSeparator"] {
+        border: none !important; box-shadow: none !important;
+    }
+    /* compact spacing ~15-20% tighter */
+    section[data-testid="stSidebar"] .block-container {
+        padding: 0.38rem 0.62rem 0.5rem 0.62rem !important;
+    }
+    section[data-testid="stSidebar"] [data-testid="stElementContainer"] {
+        margin-bottom: 0.04rem !important;
+    }
+    section[data-testid="stSidebar"] [data-testid="stVerticalBlock"] {
+        gap: 0.18rem !important;
+    }
+    section[data-testid="stSidebar"] .stMarkdown p { margin-bottom: 0.04rem !important; }
+    section[data-testid="stSidebar"] label,
+    section[data-testid="stSidebar"] [data-testid="stWidgetLabel"] p {
+        font-size: 0.76rem !important; color: #b8d4e0 !important; font-weight: 500 !important;
+    }
+    section[data-testid="stSidebar"] div[data-baseweb="select"] > div {
+        background-color: rgba(0, 229, 255, 0.05) !important;
+        border-color: rgba(0, 229, 255, 0.22) !important;
+        min-height: 1.75rem !important; font-size: 0.78rem !important;
+    }
+    section[data-testid="stSidebar"] .stButton > button {
+        border-radius: 5px !important; min-height: 1.7rem !important;
+        padding-top: 0.15rem !important; padding-bottom: 0.15rem !important;
+        font-size: 0.74rem !important; letter-spacing: 0.05em; font-weight: 600 !important;
+        border: 1px solid rgba(0, 229, 255, 0.32) !important;
+        background: rgba(0, 229, 255, 0.07) !important; color: #e8f7ff !important;
+    }
+    section[data-testid="stSidebar"] .stButton > button:hover {
+        border-color: #00E5FF !important;
+        background: rgba(0, 229, 255, 0.15) !important; color: #00E5FF !important;
+    }
+
+    /* --- TOGGLES: cyan ON (#00E5FF) / dark-gray OFF (#39424E) — never alarm red --- */
+    section[data-testid="stSidebar"] [data-baseweb="switch"],
+    section[data-testid="stSidebar"] label[data-baseweb="switch"] {
+        margin: 0 !important;
+    }
+    /* OFF track */
+    section[data-testid="stSidebar"] [data-baseweb="switch"] > div,
+    section[data-testid="stSidebar"] label[data-baseweb="switch"] > div:first-child {
+        background-color: #39424E !important;
+        background-image: none !important;
+        height: 16px !important;
+        min-width: 30px !important;
+        border: 1px solid rgba(255,255,255,0.06) !important;
+    }
+    /* OFF thumb */
+    section[data-testid="stSidebar"] [data-baseweb="switch"] > div > div {
+        background-color: #c8d2dc !important;
+        width: 12px !important; height: 12px !important;
+        box-shadow: none !important;
+    }
+    /* ON track */
+    section[data-testid="stSidebar"] [data-baseweb="switch"][aria-checked="true"] > div,
+    section[data-testid="stSidebar"] label[data-baseweb="switch"][aria-checked="true"] > div:first-child,
+    section[data-testid="stSidebar"] [data-baseweb="switch"] > div[data-checked="true"],
+    section[data-testid="stSidebar"] [data-baseweb="switch"] input:checked + div {
+        background-color: #00E5FF !important;
+        background-image: none !important;
+        border-color: rgba(0, 229, 255, 0.55) !important;
+        box-shadow: 0 0 8px rgba(0, 229, 255, 0.35) !important;
+    }
+    /* ON thumb */
+    section[data-testid="stSidebar"] [data-baseweb="switch"][aria-checked="true"] > div > div,
+    section[data-testid="stSidebar"] [data-baseweb="switch"] > div[data-checked="true"] > div {
+        background-color: #041018 !important;
+    }
+    /* override any inline red/pink Streamlit theme paint (OFF default then ON wins) */
+    section[data-testid="stSidebar"] [data-baseweb="switch"] > div[style*="background"] {
+        background-color: #39424E !important;
+        background-image: none !important;
+    }
+    section[data-testid="stSidebar"] [data-baseweb="switch"][aria-checked="true"] > div[style*="background"],
+    section[data-testid="stSidebar"] [data-baseweb="switch"] > div[data-checked="true"][style*="background"] {
+        background-color: #00E5FF !important;
+        background-image: none !important;
+        box-shadow: 0 0 8px rgba(0, 229, 255, 0.35) !important;
+    }
+
+    /* slider thumb cyan */
+    section[data-testid="stSidebar"] div[data-baseweb="slider"] div[role="slider"] {
+        background-color: #00E5FF !important;
+        border-color: #00E5FF !important;
+        box-shadow: 0 0 6px rgba(0, 229, 255, 0.45);
+    }
+    section[data-testid="stSidebar"] div[data-baseweb="slider"] > div > div {
+        background-color: rgba(0, 229, 255, 0.35) !important;
+    }
+
+    .cp-brand {
+        font-size: 0.58rem; letter-spacing: 0.34em; color: #00E5FF;
+        font-weight: 700; text-transform: uppercase; margin: 0; line-height: 1.15;
+    }
+    .cp-title {
+        font-size: 0.98rem; font-weight: 800; letter-spacing: 0.18em;
+        color: #e8f7ff; margin: 0.02rem 0 0.04rem 0; line-height: 1.1;
+    }
+    .cp-sub {
+        color: #5a7a8c; font-size: 0.6rem; letter-spacing: 0.12em;
+        margin: 0; text-transform: uppercase;
+    }
+    .cp-domains {
+        color: #7a9aab; font-size: 0.58rem; letter-spacing: 0.08em;
+        margin: 0.12rem 0 0.28rem 0; line-height: 1.25;
+        padding-bottom: 0.28rem;
+        border-bottom: 1px solid rgba(0, 229, 255, 0.1);
+    }
+    .cp-section {
+        font-size: 0.56rem; letter-spacing: 0.2em; color: #00E5FF;
+        text-transform: uppercase; font-weight: 700;
+        margin: 0.38rem 0 0.14rem 0; padding: 0 0 0.1rem 0;
+        border-bottom: 1px solid rgba(0, 229, 255, 0.1);
+        display: flex; align-items: center; gap: 0.3rem;
+    }
+    .cp-section::before {
+        content: ""; width: 4px; height: 4px; border-radius: 1px;
+        background: #00E5FF; box-shadow: 0 0 4px #00E5FF; flex-shrink: 0;
+    }
+    .cp-hint { color: #5a7a8a; font-size: 0.6rem; margin: 0.02rem 0 0.06rem 0; line-height: 1.2; }
+    .cp-engines { display: flex; flex-wrap: wrap; gap: 0.18rem; margin: 0.06rem 0 0.1rem 0; }
+    .cp-chip {
+        font-size: 0.56rem; letter-spacing: 0.03em; padding: 0.06rem 0.32rem;
+        border-radius: 999px; border: 1px solid rgba(0, 229, 255, 0.24);
+        background: rgba(0, 229, 255, 0.06); color: #9edfff; white-space: nowrap;
+    }
+    .cp-chip.on { border-color: rgba(0,255,179,0.4); background: rgba(0,255,179,0.07); color: #00FFB3; }
+    .cp-chip.off { border-color: rgba(90,110,120,0.3); background: rgba(20,28,36,0.55); color: #6a7a85; }
+
+    .cp-dot {
+        width: 5px; height: 5px; border-radius: 50%; background: #00E5FF;
+        box-shadow: 0 0 5px #00E5FF; flex-shrink: 0; display: inline-block;
+    }
+    .cp-dot.ok { background: #00FFB3; box-shadow: 0 0 5px #00FFB3; }
+    .cp-dot.warn { background: #FFC857; box-shadow: 0 0 5px #FFC857; }
+    .cp-dot.off { background: #39424E; box-shadow: none; }
+    .cp-dot.crit { background: #FF5C7A; box-shadow: 0 0 5px #FF5C7A; }
+
+    /* Situation Report */
+    .cp-sitrep {
+        background: rgba(0, 229, 255, 0.035);
+        border: 1px solid rgba(0, 229, 255, 0.16);
+        border-left: 2px solid #00E5FF;
+        border-radius: 4px;
+        padding: 0.32rem 0.45rem;
+        margin: 0.05rem 0 0.15rem 0;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+    .cp-sitrep-title {
+        font-size: 0.54rem; letter-spacing: 0.2em; text-transform: uppercase;
+        color: #00E5FF; font-weight: 700; margin: 0 0 0.22rem 0;
+    }
+    .cp-sitrep-row {
+        display: flex; justify-content: space-between; align-items: baseline;
+        gap: 0.4rem; font-size: 0.64rem; line-height: 1.35; padding: 0.02rem 0;
+    }
+    .cp-sitrep-row .k { color: #7a96a6; }
+    .cp-sitrep-row .v { color: #e8f7ff; font-weight: 600; text-align: right; }
+    .cp-sitrep-row .v.high, .cp-sitrep-row .v.critico, .cp-sitrep-row .v.critical { color: #FF5C7A; }
+    .cp-sitrep-row .v.medio, .cp-sitrep-row .v.medium, .cp-sitrep-row .v.alto { color: #FFC857; }
+    .cp-sitrep-row .v.basso, .cp-sitrep-row .v.low { color: #00FFB3; }
+    .cp-sitrep-row .v.idle { color: #6a7a85; }
+    .cp-sitrep-row .v.investigating { color: #00E5FF; }
+
+    /* Case Status */
+    .cp-case {
+        background: rgba(124, 92, 255, 0.05);
+        border: 1px solid rgba(124, 92, 255, 0.22);
+        border-radius: 4px; padding: 0.3rem 0.42rem; color: #d8e8ff;
+        font-size: 0.68rem; margin: 0.06rem 0 0.14rem 0; line-height: 1.3;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+    .cp-case .case-name { color: #e8f7ff; font-weight: 700; font-size: 0.72rem; margin: 0.05rem 0 0.15rem 0; word-break: break-all; }
+    .cp-case .case-empty { color: #6a7a85; font-style: italic; }
+    .cp-case .case-meta { color: #9eb6c4; font-size: 0.64rem; }
+    .cp-case .case-meta b { color: #c4b5ff; font-weight: 600; }
+
+    /* System Health terminal */
+    .cp-health {
+        background: rgba(0, 12, 18, 0.55);
+        border: 1px solid rgba(0, 229, 255, 0.12);
+        border-radius: 4px; padding: 0.28rem 0.4rem 0.24rem 0.4rem;
+        margin: 0.04rem 0 0.08rem 0;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+    .cp-health-row {
+        display: grid; grid-template-columns: 8px minmax(0, 1fr) auto;
+        align-items: center; gap: 0.28rem; padding: 0.04rem 0;
+        font-size: 0.62rem; line-height: 1.15;
+    }
+    .cp-health-row .k {
+        color: #8aa0ae; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+        border-bottom: 1px dotted rgba(122, 150, 166, 0.25);
+        margin-right: 0.2rem;
+    }
+    .cp-health-row .v { color: #d8eef8; text-align: right; white-space: nowrap; font-weight: 600; }
+    .cp-health-foot {
+        margin-top: 0.18rem; padding-top: 0.16rem;
+        border-top: 1px solid rgba(0, 229, 255, 0.1);
+        font-size: 0.6rem; color: #00FFB3; letter-spacing: 0.04em;
+    }
+
+    /* filter value readout */
+    .cp-filter-val {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: 0.62rem; color: #00E5FF; letter-spacing: 0.04em;
+        margin: -0.05rem 0 0.08rem 0;
+    }
 </style>
 """,
     unsafe_allow_html=True,
@@ -323,7 +411,76 @@ with st.sidebar:
         '<div class="cp-sub">mission control · local-first</div>',
         unsafe_allow_html=True,
     )
+    st.markdown(
+        '<div class="cp-domains">DFIR · SOC · THREAT INTEL · KNOWLEDGE GRAPH</div>',
+        unsafe_allow_html=True,
+    )
 
+    # ── SITUATION REPORT ─────────────────────────────────────────────────
+    st.markdown('<div class="cp-section">Situation Report</div>', unsafe_allow_html=True)
+    _last_sr = st.session_state.get("last_result")
+    if _last_sr and _last_sr.get("status") != "error":
+        _rk = _last_sr.get("risk") or {}
+        _lvl = str(_rk.get("level") or "n/a").upper()
+        _findings_sr = _last_sr.get("findings") or []
+        _iocs_sr = _last_sr.get("iocs") or []
+        _dx = _last_sr.get("diagnosis") or {}
+        _hyps = _dx.get("hypotheses") or []
+        _conf = None
+        if _hyps:
+            _lead = next(
+                (h for h in _hyps if h.get("hypothesis_id") == _dx.get("leading_hypothesis_id")),
+                _hyps[0],
+            )
+            try:
+                _conf = float(_lead.get("confidence") or 0)
+            except (TypeError, ValueError):
+                _conf = None
+        if _conf is None and _findings_sr:
+            try:
+                _vals = [float(f.get("confidence") or 0) for f in _findings_sr[:20]]
+                _conf = sum(_vals) / max(len(_vals), 1)
+            except (TypeError, ValueError):
+                _conf = None
+        _conf_s = f"{int(round(_conf * 100))}%" if _conf is not None else "—"
+        _lvl_cls = re.sub(r"[^a-z]", "", _lvl.lower())
+        _sit = (
+            '<div class="cp-sitrep">'
+            '<div class="cp-sitrep-title">Situation Report</div>'
+            f'<div class="cp-sitrep-row"><span class="k">Risk Level</span>'
+            f'<span class="v {_lvl_cls}">{_lvl}</span></div>'
+            f'<div class="cp-sitrep-row"><span class="k">Confidence</span>'
+            f'<span class="v">{_conf_s}</span></div>'
+            f'<div class="cp-sitrep-row"><span class="k">Findings</span>'
+            f'<span class="v">{len(_findings_sr)}</span></div>'
+            f'<div class="cp-sitrep-row"><span class="k">IOC</span>'
+            f'<span class="v">{len(_iocs_sr)}</span></div>'
+            '<div class="cp-sitrep-row"><span class="k">Status</span>'
+            '<span class="v investigating">Investigating</span></div>'
+            "</div>"
+        )
+        st.markdown(_sit, unsafe_allow_html=True)
+    else:
+        st.markdown(
+            (
+                '<div class="cp-sitrep">'
+                '<div class="cp-sitrep-title">Situation Report</div>'
+                '<div class="cp-sitrep-row"><span class="k">Risk Level</span>'
+                '<span class="v idle">—</span></div>'
+                '<div class="cp-sitrep-row"><span class="k">Confidence</span>'
+                '<span class="v idle">—</span></div>'
+                '<div class="cp-sitrep-row"><span class="k">Findings</span>'
+                '<span class="v idle">0</span></div>'
+                '<div class="cp-sitrep-row"><span class="k">IOC</span>'
+                '<span class="v idle">0</span></div>'
+                '<div class="cp-sitrep-row"><span class="k">Status</span>'
+                '<span class="v idle">Idle</span></div>'
+                "</div>"
+            ),
+            unsafe_allow_html=True,
+        )
+
+    # ── PIPELINE ─────────────────────────────────────────────────────────
     st.markdown('<div class="cp-section">Pipeline</div>', unsafe_allow_html=True)
     _profiles = [
         "Full DFIR",
@@ -372,39 +529,79 @@ with st.sidebar:
         unsafe_allow_html=True,
     )
 
+    # ── ANALYSIS SETTINGS ────────────────────────────────────────────────
     st.markdown('<div class="cp-section">Analysis Settings</div>', unsafe_allow_html=True)
-    st.toggle("LLM Narrative", key="cp_enable_llm",
-              help="Narrativa JSON validata (Ollama). Non altera risk né MITRE.")
-    st.toggle("Special Detectors", key="cp_enable_special",
-              help="SQLi / assembly / shellcode heuristics.")
-    st.toggle("YARA Local", key="cp_enable_yara",
-              help="Regole .yar locali (pip install -e '.[yara]').")
-    st.toggle("Hash → KG IOC", key="cp_enable_hash_ioc",
-              help="Match hash telemetria vs IOC nel Knowledge Graph.")
-    st.toggle("Differential Diagnosis", key="cp_enable_diagnosis",
-              help="Ipotesi concorrenti + counterfactual.")
+    st.toggle(
+        "LLM Narrative",
+        key="cp_enable_llm",
+        help="Narrativa JSON validata (Ollama). Non altera risk né MITRE.",
+    )
+    st.toggle(
+        "Special Detectors",
+        key="cp_enable_special",
+        help="SQLi / assembly / shellcode heuristics.",
+    )
+    st.toggle(
+        "YARA Local",
+        key="cp_enable_yara",
+        help="Regole .yar locali (pip install -e '.[yara]').",
+    )
+    st.toggle(
+        "Hash → KG IOC",
+        key="cp_enable_hash_ioc",
+        help="Match hash telemetria vs IOC nel Knowledge Graph.",
+    )
+    st.toggle(
+        "Differential Diagnosis",
+        key="cp_enable_diagnosis",
+        help="Ipotesi concorrenti + counterfactual.",
+    )
     st.markdown(
         '<div class="cp-hint">Risk score deterministico · LLM solo narrativa</div>',
         unsafe_allow_html=True,
     )
 
+    # ── VIEW FILTERS ─────────────────────────────────────────────────────
     st.markdown('<div class="cp-section">View Filters</div>', unsafe_allow_html=True)
+    _sev_opts = ["low", "medium", "high", "critical"]
+    _sev_labels = {"low": "LOW", "medium": "MEDIUM", "high": "HIGH", "critical": "CRITICAL"}
     st.select_slider(
-        "Severità minima",
-        options=["low", "medium", "high", "critical"],
+        "Severity Threshold",
+        options=_sev_opts,
+        format_func=lambda x: _sev_labels.get(x, str(x).upper()),
         key="cp_min_severity",
         help="Filtra findings in UI (export resta completo).",
     )
+    st.markdown(
+        '<div class="cp-filter-val">Selected: {0}</div>'.format(
+            _sev_labels.get(str(st.session_state.get("cp_min_severity") or "low").lower(), "LOW")
+        ),
+        unsafe_allow_html=True,
+    )
+    # confidence as 0-100% UI, stored 0.0-1.0
+    if "cp_min_confidence_pct" not in st.session_state:
+        st.session_state.cp_min_confidence_pct = int(
+            round(float(st.session_state.get("cp_min_confidence") or 0.0) * 100)
+        )
     st.slider(
-        "Confidence minima",
-        min_value=0.0,
-        max_value=1.0,
-        step=0.05,
-        key="cp_min_confidence",
+        "Confidence Threshold",
+        min_value=0,
+        max_value=100,
+        step=5,
+        key="cp_min_confidence_pct",
+        format="%d%%",
         help="Nasconde finding sotto soglia nella UI.",
     )
+    st.session_state.cp_min_confidence = float(st.session_state.cp_min_confidence_pct) / 100.0
+    st.markdown(
+        '<div class="cp-filter-val">Selected: {0}%</div>'.format(
+            int(st.session_state.cp_min_confidence_pct)
+        ),
+        unsafe_allow_html=True,
+    )
 
-    st.markdown('<div class="cp-section">Case</div>', unsafe_allow_html=True)
+    # ── CASE STATUS ──────────────────────────────────────────────────────
+    st.markdown('<div class="cp-section">Case Status</div>', unsafe_allow_html=True)
     _last = st.session_state.get("last_result")
     if _last and _last.get("status") != "error":
         _risk = _last.get("risk") or {}
@@ -414,19 +611,20 @@ with st.sidebar:
         except Exception:
             _src_name = str(_src)
         st.markdown(
-            '<div class="cp-case"><b>SELECTED</b> {0}<br/>'
-            'risk={1} ({2}) · findings={3} · ioc={4}</div>'.format(
-                _src_name,
-                _risk.get("level", "n/a"),
-                _risk.get("score", 0),
-                len(_last.get("findings") or []),
-                len(_last.get("iocs") or []),
+            (
+                '<div class="cp-case">'
+                f'<div class="case-name">{_src_name}</div>'
+                '<div class="case-meta">'
+                f"<b>Risk:</b> {str(_risk.get('level', 'n/a')).upper()}&nbsp;&nbsp;"
+                f"<b>Findings:</b> {len(_last.get('findings') or [])}&nbsp;&nbsp;"
+                f"<b>IOC:</b> {len(_last.get('iocs') or [])}"
+                "</div></div>"
             ),
             unsafe_allow_html=True,
         )
     else:
         st.markdown(
-            '<div class="cp-case"><b>SELECTED</b> nessun case in sessione</div>',
+            '<div class="cp-case"><span class="case-empty">No active case</span></div>',
             unsafe_allow_html=True,
         )
     c_clear, c_demo = st.columns(2)
@@ -439,11 +637,13 @@ with st.sidebar:
             st.session_state["cp_run_demo"] = True
             st.rerun()
 
+    # ── SYSTEM HEALTH ────────────────────────────────────────────────────
     st.markdown('<div class="cp-section">System Health</div>', unsafe_allow_html=True)
     tech_n = len(getattr(orch.kg, "techniques", {}) or {})
     rules_n = len(getattr(orch.correlator, "rules", []) or [])
     try:
         from athena.engines.soc.detectors.yara_scan import YaraDetector
+
         _yi = YaraDetector().info()
         _yst = str(_yi.get("status") or "n/d")
         if _yst == "ok":
@@ -462,6 +662,7 @@ with st.sidebar:
         )
     except Exception:
         _hn = 0
+
     _kg_n = int(kg_stats.get("node_count", 0) or 0)
     _kg_e = int(kg_stats.get("edge_count", 0) or 0)
     _kg_dot = "ok" if _kg_n > 0 else "warn"
@@ -471,11 +672,11 @@ with st.sidebar:
     _mod_on = sum(1 for v in _opts_now.values() if v)
     _mod_tot = len(_opts_now)
     _ioc_dot = "ok" if _hn else "off"
+
     _health = (
         '<div class="cp-health">'
-        '<div class="cp-health-title">System Health</div>'
         '<div class="cp-health-row"><span class="cp-dot {0}"></span>'
-        '<span class="k">KG Ready</span><span class="v">{1} nodes / {2} edges</span></div>'
+        '<span class="k">KG Ready</span><span class="v">{1}n / {2}e</span></div>'
         '<div class="cp-health-row"><span class="cp-dot ok"></span>'
         '<span class="k">Detection Rules</span><span class="v">{3}</span></div>'
         '<div class="cp-health-row"><span class="cp-dot {4}"></span>'
@@ -487,11 +688,20 @@ with st.sidebar:
         '<div class="cp-health-foot">Modules Active: {10}/{11}</div>'
         "</div>"
     ).format(
-        _kg_dot, _kg_n, _kg_e, rules_n, _mitre_dot, _mitre_val,
-        _yara_dot, _yara_val, _ioc_dot, _hn, _mod_on, _mod_tot,
+        _kg_dot,
+        _kg_n,
+        _kg_e,
+        rules_n,
+        _mitre_dot,
+        _mitre_val,
+        _yara_dot,
+        _yara_val,
+        _ioc_dot,
+        _hn,
+        _mod_on,
+        _mod_tot,
     )
     st.markdown(_health, unsafe_allow_html=True)
-
 
 enable_llm = bool(st.session_state.get("cp_enable_llm", True))
 
