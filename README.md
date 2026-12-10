@@ -4,7 +4,7 @@
 
 [![Python 3.10+](https://img.shields.io/badge/python-3.10+-blue.svg)](https://www.python.org/downloads/)
 [![License](https://img.shields.io/badge/license-TBD-lightgrey.svg)](#licenza)
-[![Streamlit App](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](https://share.streamlit.io/Carmela91/athena/main/app.py)
+[![Streamlit App](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](https://share.streamlit.io/Carmela91/Athena/main/app.py)
 
 > Web UI (Streamlit) · CLI · Knowledge Graph · Evidence-first detection · Differential Diagnosis · STIX export  
 > **100% local-first** — no mandatory cloud calls
@@ -16,7 +16,7 @@
 ### Web UI (recommended)
 
 ```bash
-git clone https://github.com/Carmela91/athena.git
+git clone https://github.com/Carmela91/Athena.git
 cd athena
 python -m venv .venv
 # Windows:
@@ -33,11 +33,11 @@ Then open: **http://localhost:8501**
 ### One-click Streamlit Community Cloud
 
 1. Go to [share.streamlit.io](https://share.streamlit.io/) and sign in with GitHub  
-2. Deploy repository **`Carmela91/athena`**, branch **`main`**, main file **`app.py`**  
+2. Deploy repository **`Carmela91/Athena`**, branch **`main`**, main file **`app.py`**  
 3. Public app URL will look like: `https://<name>.streamlit.app`
 
 **Deploy / open entrypoint:**  
-**https://share.streamlit.io/Carmela91/athena/main/app.py**
+**https://share.streamlit.io/Carmela91/Athena/main/app.py**
 
 > After the first deploy, pin your live URL here (example):  
 > `https://athena-dfir.streamlit.app` ← replace with your Streamlit Cloud URL
@@ -105,7 +105,7 @@ Streamlit UI  /  CLI (Typer)
 ## Install
 
 ```bash
-git clone https://github.com/Carmela91/athena.git
+git clone https://github.com/Carmela91/Athena.git
 cd athena
 python -m venv .venv
 source .venv/bin/activate          # Windows: .venv\Scripts\activate
@@ -225,7 +225,7 @@ requirements.txt            # Streamlit Cloud + pip
   title  = {Athena: Local Cyber Intelligence Copilot},
   author = {Carmela Mandato},
   year   = {2026},
-  url    = {https://github.com/Carmela91/athena}
+  url    = {https://github.com/Carmela91/Athena}
 }
 ```
 
@@ -241,6 +241,6 @@ TBD (to be defined by the author).
 
 | Resource | URL |
 |---|---|
-| **GitHub repository** | https://github.com/Carmela91/athena |
-| **Web app entry (Streamlit)** | https://share.streamlit.io/Carmela91/athena/main/app.py |
+| **GitHub repository** | https://github.com/Carmela91/Athena |
+| **Web app entry (Streamlit)** | https://share.streamlit.io/Carmela91/Athena/main/app.py |
 | **Local UI** | http://localhost:8501 (after `streamlit run app.py`) |
