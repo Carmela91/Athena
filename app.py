@@ -4,6 +4,7 @@ import tempfile
 from pathlib import Path
 
 import streamlit as st
+import streamlit.components.v1 as components
 
 from athena.models.contracts import AnalysisRequest, Intent
 from athena.orchestrator.orchestrator import Orchestrator
@@ -45,6 +46,54 @@ st.markdown(
     '<div class="subtitle">LOCAL DFIR · SOC · THREAT INTEL COPILOT</div>',
     unsafe_allow_html=True,
 )
+
+components.html(
+    """
+<!DOCTYPE html>
+<html>
+<head>
+<style>
+    body { margin: 0; overflow: hidden; background: transparent; }
+    #matrix { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; }
+</style>
+</head>
+<body>
+<canvas id="matrix"></canvas>
+<script>
+const canvas = document.getElementById('matrix');
+const ctx = canvas.getContext('2d');
+function resize() {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+}
+resize();
+window.onresize = resize;
+const chars = '01';
+const fontSize = 14;
+let columns = Math.floor(canvas.width / fontSize);
+let drops = Array(columns).fill(1);
+function draw() {
+    ctx.fillStyle = 'rgba(5, 5, 8, 0.1)';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = '#00f5ff';
+    ctx.font = fontSize + 'px monospace';
+    for (let i = 0; i < drops.length; i++) {
+        const text = chars[Math.floor(Math.random() * chars.length)];
+        ctx.fillText(text, i * fontSize, drops[i] * fontSize);
+        if (drops[i] * fontSize > canvas.height && Math.random() > 0.975) drops[i] = 0;
+        drops[i]++;
+    }
+}
+setInterval(draw, 40);
+</script>
+</body>
+</html>
+""",
+    height=180,
+    scrolling=False,
+)
+
+st.markdown("<br>", unsafe_allow_html=True)
 
 
 @st.cache_resource
