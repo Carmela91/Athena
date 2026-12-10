@@ -69,6 +69,7 @@ with st.sidebar:
     rules_n = len(getattr(orch.correlator, "rules", []) or [])
     st.markdown(
         f'<div class="status-box">● Detection rules: {rules_n}</div>',
+        unsafe_allow_html=True,
     )
     try:
         from athena.engines.soc.detectors.yara_scan import YaraDetector
@@ -91,7 +92,6 @@ with st.sidebar:
         f'<div class="status-box">● Hash IOC in KG: {_hn}</div>',
         unsafe_allow_html=True,
     )
-    
     enable_llm = st.toggle("LLM narrative (Ollama)", value=True)
     st.caption("Il risk score resta deterministico anche con LLM attivo.")
     st.markdown("---")
@@ -209,11 +209,12 @@ def _show_result(result: dict):
                     st.json(tech["evidence"])
 
     with right:
-        
         special = result.get("special_hits") or []
         if special:
             st.markdown("### SQLi / Assembly / YARA / Hash IOC detections")
-            st.caption("Detector specializzati + YARA locale opzionale + hash match su KG IOC (no cloud)")
+            st.caption(
+                "Detector specializzati + YARA locale opzionale + hash match su KG IOC (no cloud)"
+            )
             st.dataframe(
                 [
                     {
@@ -232,21 +233,25 @@ def _show_result(result: dict):
                 hide_index=True,
             )
 
-    st.markdown("### Attack chain")
-    chain = forensic.get("attack_chain") or []
-    st.code(" → ".join(chain) if chain else "n/d")
+        st.markdown("### Attack chain")
+        chain = forensic.get("attack_chain") or []
+        st.code(" → ".join(chain) if chain else "n/d")
 
         multi = result.get("multi_event") or {}
         if multi.get("sequences"):
             st.markdown("### Sequenze (tree/timeline)")
             for s in multi["sequences"]:
-                st.warning(f"{s.get('type')} [{s.get('severity')}] — eventi {s.get('event_indices')}")
+                st.warning(
+                    f"{s.get('type')} [{s.get('severity')}] — eventi {s.get('event_indices')}"
+                )
                 st.caption(s.get("description") or "")
 
         if multi.get("behaviors"):
             st.markdown("### Comportamenti")
             for b in multi["behaviors"]:
-                st.write(f"**{b.get('type')}** ({b.get('severity')}) — {b.get('details')}")
+                st.write(
+                    f"**{b.get('type')}** ({b.get('severity')}) — {b.get('details')}"
+                )
 
         st.markdown("### IOC estratti")
         if iocs:
@@ -386,7 +391,10 @@ with tab_case:
 
 with tab_dx:
     st.markdown("#### Investigazione differenziale")
-    st.caption("Ipotesi concorrenti con evidence a favore/contro e counterfactual. Confidenze deterministichesenza LLM.")
+    st.caption(
+        "Ipotesi concorrenti con evidence a favore/contro e counterfactual. "
+        "Confidenze deterministiche senza LLM."
+    )
     res = st.session_state.get("last_result")
     if not res:
         st.info("Esegui prima un'analisi nella tab CASE / LOG")
