@@ -69,7 +69,7 @@ with st.sidebar:
     rules_n = len(getattr(orch.correlator, "rules", []) or [])
     st.markdown(
         f'<div class="status-box">● Detection rules: {rules_n}</div>',
-
+    )
     try:
         from athena.engines.soc.detectors.yara_scan import YaraDetector
         _yi = YaraDetector().info()
