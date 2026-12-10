@@ -1,26 +1,42 @@
 import json
+import os
+import tempfile
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
 class SysmonParser:
-    MAX_EVENTS = 150
-    MAX_FILE_SIZE_MB = 15
+    MAX_EVENTS = 5000  # forensic-friendly batch
+    MAX_FILE_SIZE_MB = 50
 
     def parse(self, filepath: str) -> list[dict]:
-        path = Path(filepath).resolve()
-
-        # Protezione path traversal
         try:
-            cwd = Path.cwd().resolve()
-            if not str(path).startswith(str(cwd)):
-                return [{"error": "Percorso non consentito"}]
+            path = Path(filepath).resolve()
         except Exception:
             return [{"error": "Percorso non valido"}]
 
-        if not path.exists():
+        if not path.exists() or not path.is_file():
             return [{"error": f"File non trovato: {filepath}"}]
 
-        # Limite dimensione file
+        # Allow CWD, temp (Streamlit uploads), and explicit forensic case folders.
+        # Still block obvious non-files / missing paths above.
+        try:
+            allowed_roots = [
+                Path.cwd().resolve(),
+                Path(tempfile.gettempdir()).resolve(),
+                Path(__file__).resolve().parents[3],  # repo root-ish
+            ]
+            home = Path.home().resolve()
+            allowed_roots.append(home)
+            ok = any(str(path).startswith(str(root)) for root in allowed_roots)
+            # Windows short-term extra: env TMP/TEMP
+            for key in ("TMP", "TEMP"):
+                if key in os.environ:
+                    ok = ok or str(path).startswith(str(Path(os.environ[key]).resolve()))
+            if not ok:
+                return [{"error": "Percorso non consentito per analisi locale"}]
+        except Exception:
+            return [{"error": "Percorso non valido"}]
+
         if path.stat().st_size > self.MAX_FILE_SIZE_MB * 1024 * 1024:
             return [{"error": f"File troppo grande (max {self.MAX_FILE_SIZE_MB} MB)"}]
 
@@ -67,6 +83,12 @@ class SysmonParser:
             "parent_image": event.get("ParentImage") or event.get("parent_image"),
             "hashes": event.get("Hashes") or event.get("hashes"),
             "process_guid": event.get("ProcessGuid") or event.get("process_guid"),
+            "parent_process_guid": event.get("ParentProcessGuid")
+            or event.get("parent_process_guid"),
+            "utc_time": event.get("UtcTime")
+            or event.get("utc_time")
+            or event.get("timestamp")
+            or event.get("time"),
         }
 
     def _normalize_xml(self, event_elem, ns=None) -> dict:
@@ -100,4 +122,5 @@ class SysmonParser:
             "hashes": data.get("Hashes"),
             "process_guid": data.get("ProcessGuid"),
             "parent_process_guid": data.get("ParentProcessGuid"),
+            "utc_time": data.get("UtcTime") or data.get("utc_time"),
         }

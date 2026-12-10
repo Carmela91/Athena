@@ -1,0 +1,23 @@
+# Specialized detector catalog (documentation + versioning)
+# Runtime patterns live in Python detectors for regex fidelity.
+version: "1.0"
+detectors:
+  - id: sqli
+    title: SQL Injection Detector
+    module: athena.engines.soc.detectors.sqli
+    mitre_primary: [T1190]
+    notes: Heuristic payload matching on command/url/query fields
+  - id: assembly_malware
+    title: Assembly / PE / Shellcode Detector
+    module: athena.engines.soc.detectors.assembly_malware
+    mitre_primary: [T1620, T1027, T1055, T1127]
+    notes: .NET Assembly.Load, PE static sniff, shellcode markers, entropy blobs
+  - id: yara
+    title: Local YARA Scanner
+    module: athena.engines.soc.detectors.yara_scan
+    optional: true
+    notes: Requires yara-python; rules in data/yara
+  - id: hash_ioc
+    title: Local Hash to KG IOC Matcher
+    module: athena.engines.soc.detectors.hash_ioc
+    notes: Matches MD5/SHA1/SHA256 from telemetry/files to local KG IOC store

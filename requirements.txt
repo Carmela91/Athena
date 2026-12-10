@@ -1,0 +1,8 @@
+﻿streamlit>=1.28
+typer>=0.9
+pydantic>=2.0
+rich>=13.0
+pyyaml>=6.0
+ollama>=0.3
+# optional on Streamlit Cloud (may fail on some images):
+# yara-python>=4.5

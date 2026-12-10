@@ -1,0 +1,9 @@
+[
+  {
+    "EventID": 1,
+    "Image": "C:\\Windows\\System32\\notepad.exe",
+    "CommandLine": "notepad.exe",
+    "Hashes": "SHA256=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "ProcessGuid": "{h1}"
+  }
+]

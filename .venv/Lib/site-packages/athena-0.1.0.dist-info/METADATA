@@ -1,8 +1,0 @@
-Metadata-Version: 2.4
-Name: athena
-Version: 0.1.0
-Summary: Local Cyber Intelligence Copilot
-Requires-Python: >=3.10
-Requires-Dist: typer
-Requires-Dist: pydantic
-Requires-Dist: rich

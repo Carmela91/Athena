@@ -1,0 +1,39 @@
+# Behavior detectors (process-tree / multi-hit patterns)
+version: "1.0"
+behaviors:
+  - id: beh-lolbins-chain
+    title: LOLBins Chain
+    severity: high
+    weight: 24
+    mitre: [T1218, T1059]
+    # distinct LOLBin families observed on the same process-tree path
+    min_distinct: 2
+    lolbins:
+      - name: powershell
+        tokens: [powershell, pwsh]
+      - name: cmd
+        tokens: ["cmd.exe", "\\cmd.exe"]
+      - name: wmic
+        tokens: [wmic, wmiprvse]
+      - name: rundll32
+        tokens: [rundll32]
+      - name: regsvr32
+        tokens: [regsvr32]
+      - name: mshta
+        tokens: [mshta]
+      - name: certutil
+        tokens: [certutil]
+      - name: bitsadmin
+        tokens: [bitsadmin]
+      - name: schtasks
+        tokens: [schtasks]
+    scope: process_tree  # process_tree | timeline
+
+  - id: beh-persistence
+    title: Possible Persistence
+    severity: medium
+    weight: 18
+    mitre: [T1053, T1547]
+    any_rules: [athena-t1053-005, athena-t1547-001-reg]
+    any_tokens: [schtasks, "reg add", startup, runonce]
+    scope: timeline

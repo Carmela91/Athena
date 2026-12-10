@@ -1,0 +1,27 @@
+# Optional contextual allowlist / baseline.
+# Set enabled: true to suppress matching hits (not sequences by default).
+version: "1.0"
+enabled: false
+entries:
+  # Example: approved inventory script launched by SYSTEM
+  - id: allow-approved-ps-script
+    description: PowerShell with approved script path
+    suppress_rules: [athena-t1059-001]
+    suppress_mitre: [T1059.001]
+    when:
+      user_in:
+        - "NT AUTHORITY\\SYSTEM"
+      image_endswith:
+        - "\\WindowsPowerShell\\v1.0\\powershell.exe"
+      command_line_contains_all:
+        - "-File"
+        - "C:\\ProgramData\\Athena\\Approved\\"
+
+  - id: allow-defender-paths
+    description: Processes under Windows Defender folders
+    suppress_rules: []
+    suppress_mitre: [T1059.001, T1059.003]
+    when:
+      image_contains:
+        - "\\Program Files\\Windows Defender\\"
+        - "\\ProgramData\\Microsoft\\Windows Defender\\"

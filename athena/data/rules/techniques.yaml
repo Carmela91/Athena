@@ -1,0 +1,258 @@
+# Athena detection rules — technique matching (versioned)
+# match.type: contains | regex
+# severity: low | medium | high | critical
+version: "1.0"
+rules:
+  - id: athena-t1059-001
+    mitre: T1059.001
+    title: PowerShell Execution
+    severity: medium
+    confidence: 0.72
+    weight: 15
+    fields: [command_line, image]
+    match:
+      type: contains
+      tokens: [powershell, pwsh]
+
+  - id: athena-t1059-003
+    mitre: T1059.003
+    title: Windows Command Shell
+    severity: medium
+    confidence: 0.65
+    weight: 12
+    fields: [command_line, image]
+    match:
+      type: contains
+      tokens: ["cmd.exe", "cmd /c", "cmd /k"]
+
+  - id: athena-t1059-005
+    mitre: T1059.005
+    title: Visual Basic / Script Host
+    severity: medium
+    confidence: 0.7
+    weight: 14
+    fields: [command_line, image]
+    match:
+      type: contains
+      tokens: [cscript, wscript]
+
+  - id: athena-t1047
+    mitre: T1047
+    title: Windows Management Instrumentation
+    severity: high
+    confidence: 0.75
+    weight: 20
+    fields: [command_line, image]
+    match:
+      type: contains
+      tokens: [wmic, wmiprvse]
+
+  - id: athena-t1053-005
+    mitre: T1053.005
+    title: Scheduled Task
+    severity: high
+    confidence: 0.78
+    weight: 22
+    fields: [command_line, image]
+    match:
+      type: contains
+      tokens: [schtasks]
+
+  - id: athena-t1021-002
+    mitre: T1021.002
+    title: SMB / PsExec Lateral Movement
+    severity: high
+    confidence: 0.8
+    weight: 24
+    fields: [command_line, image]
+    match:
+      type: contains
+      tokens: [psexec]
+
+  - id: athena-t1218-011
+    mitre: T1218.011
+    title: Rundll32 Proxy Execution
+    severity: high
+    confidence: 0.7
+    weight: 18
+    fields: [command_line, image]
+    match:
+      type: contains
+      tokens: [rundll32]
+
+  - id: athena-t1218-010
+    mitre: T1218.010
+    title: Regsvr32 Proxy Execution
+    severity: high
+    confidence: 0.72
+    weight: 18
+    fields: [command_line, image]
+    match:
+      type: contains
+      tokens: [regsvr32]
+
+  - id: athena-t1218-005
+    mitre: T1218.005
+    title: Mshta Proxy Execution
+    severity: high
+    confidence: 0.75
+    weight: 20
+    fields: [command_line, image]
+    match:
+      type: contains
+      tokens: [mshta]
+
+  - id: athena-t1105
+    mitre: T1105
+    title: Ingress Tool Transfer
+    severity: high
+    confidence: 0.8
+    weight: 22
+    fields: [command_line, image]
+    match:
+      type: contains
+      tokens: [certutil, bitsadmin, "downloadstring", "invoke-webrequest", "iwr "]
+
+  - id: athena-t1197
+    mitre: T1197
+    title: BITS Jobs
+    severity: medium
+    confidence: 0.7
+    weight: 16
+    fields: [command_line, image]
+    match:
+      type: contains
+      tokens: [bitsadmin]
+
+  - id: athena-t1547-001-reg
+    mitre: T1547.001
+    title: Registry Run Key Persistence Hint
+    severity: medium
+    confidence: 0.6
+    weight: 14
+    fields: [command_line]
+    match:
+      type: contains
+      tokens: ["reg add", "\\\\currentversion\\\\run", "runonce"]
+
+  # --- Modern / high-signal tradecraft (v1.1+) ---
+  - id: athena-t1059-001-enc
+    mitre: T1059.001
+    title: Encoded PowerShell Command
+    severity: high
+    confidence: 0.88
+    weight: 26
+    fields: [command_line]
+    match:
+      type: contains
+      tokens: ["-enc ", "-encodedcommand", "-e ", "frombase64string"]
+
+  - id: athena-t1027-obfusc
+    mitre: T1027
+    title: Obfuscated / Compressed Script Indicators
+    severity: medium
+    confidence: 0.7
+    weight: 16
+    fields: [command_line]
+    match:
+      type: contains
+      tokens: ["frombase64string", "gzip", "iex (", "invoke-expression", "-join"]
+
+  - id: athena-t1003-001
+    mitre: T1003.001
+    title: LSASS Memory Access Tools
+    severity: critical
+    confidence: 0.85
+    weight: 34
+    fields: [command_line, image]
+    match:
+      type: contains
+      tokens: ["lsass", "procdump", "mimikatz", "sekurlsa", "comsvcs.dll"]
+
+  - id: athena-t1562-001
+    mitre: T1562.001
+    title: Disable or Modify Security Tools
+    severity: high
+    confidence: 0.82
+    weight: 28
+    fields: [command_line]
+    match:
+      type: contains
+      tokens: ["set-mppreference", "disablerealtimemonitoring", "tamperprotection", "sc stop windefend"]
+
+  - id: athena-t1127-001
+    mitre: T1127.001
+    title: MSBuild / Trusted Developer Util Proxy
+    severity: high
+    confidence: 0.78
+    weight: 22
+    fields: [command_line, image]
+    match:
+      type: contains
+      tokens: ["msbuild", "installutil", "regasm", "regsvcs"]
+
+  - id: athena-t1567-002
+    mitre: T1567.002
+    title: Exfiltration to Cloud Storage Tooling
+    severity: high
+    confidence: 0.8
+    weight: 24
+    fields: [command_line, image]
+    match:
+      type: contains
+      tokens: ["rclone", "megasync", "s3://", "--config"]
+
+  - id: athena-t1048
+    mitre: T1048
+    title: Exfiltration Over Alternative Protocol Hints
+    severity: medium
+    confidence: 0.68
+    weight: 18
+    fields: [command_line]
+    match:
+      type: contains
+      tokens: ["ngrok", "cloudflared", "dns cat", "iodine"]
+
+  - id: athena-t1070-004
+    mitre: T1070.004
+    title: Indicator Removal on Host (file delete utilities)
+    severity: medium
+    confidence: 0.7
+    weight: 17
+    fields: [command_line, image]
+    match:
+      type: contains
+      tokens: ["wevtutil cl", "fsutil", "sdelete", "cipher /w"]
+
+  - id: athena-t1218-012
+    mitre: T1218.012
+    title: Verclsid COM Proxy Execution
+    severity: medium
+    confidence: 0.7
+    weight: 16
+    fields: [command_line, image]
+    match:
+      type: contains
+      tokens: ["verclsid"]
+
+  - id: athena-t1555-003
+    mitre: T1555.003
+    title: Browser Credential / Cookie Access Hints
+    severity: high
+    confidence: 0.74
+    weight: 20
+    fields: [command_line]
+    match:
+      type: contains
+      tokens: ["login data", "cookies.sqlite", "Local State", "Chrome\\User Data"]
+
+  - id: athena-t1486
+    mitre: T1486
+    title: Data Encrypted for Impact (ransomware tooling hints)
+    severity: critical
+    confidence: 0.75
+    weight: 36
+    fields: [command_line, image]
+    match:
+      type: contains
+      tokens: ["vssadmin delete shadows", "wbadmin delete", "bcdedit /set", ".onion", "README_FOR_DECRYPT"]

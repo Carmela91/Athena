@@ -1,0 +1,41 @@
+{
+  "version": "1.0",
+  "source": "local-seed",
+  "iocs": [
+    {
+      "type": "sha256",
+      "value": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "confidence": 0.4,
+      "tags": ["empty-file-hash-placeholder"],
+      "note": "SHA256 of empty content - demo only"
+    },
+    {
+      "type": "md5",
+      "value": "d41d8cd98f00b204e9800998ecf8427e",
+      "confidence": 0.4,
+      "tags": ["empty-file-hash-placeholder"]
+    },
+    {
+      "type": "sha256",
+      "value": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "confidence": 0.95,
+      "tags": ["test-malicious-seed"],
+      "mitre": ["T1204"],
+      "note": "Synthetic test IOC for unit tests"
+    },
+    {
+      "type": "sha1",
+      "value": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "confidence": 0.9,
+      "tags": ["test-malicious-seed"],
+      "mitre": ["T1204"]
+    },
+    {
+      "type": "md5",
+      "value": "cccccccccccccccccccccccccccccccc",
+      "confidence": 0.9,
+      "tags": ["test-malicious-seed"],
+      "mitre": ["T1204"]
+    }
+  ]
+}

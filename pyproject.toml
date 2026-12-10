@@ -4,9 +4,12 @@ version = "0.1.0"
 description = "Local Cyber Intelligence Copilot"
 requires-python = ">=3.10"
 dependencies = [
+    "streamlit",
+    "ollama",
     "typer",
     "pydantic",
-    "rich"
+    "rich",
+    "pyyaml",
 ]
 [project.scripts]
 athena = "athena.cli.main:app"
@@ -14,3 +17,11 @@ athena = "athena.cli.main:app"
 [tool.setuptools.packages.find]
 where = ["."]
 include = ["athena*"]
+
+[tool.setuptools.package-data]
+athena = ["data/**/*.yaml", "data/**/*.yml", "data/**/*.json", "data/**/*.yar", "data/**/*.yara"]
+
+[project.optional-dependencies]
+ui = ["streamlit"]
+llm = ["ollama"]
+yara = ["yara-python"]
