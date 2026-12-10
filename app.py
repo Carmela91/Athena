@@ -91,8 +91,7 @@ with st.sidebar:
         f'<div class="status-box">● Hash IOC in KG: {_hn}</div>',
         unsafe_allow_html=True,
     )
-        unsafe_allow_html=True,
-    )
+    
     enable_llm = st.toggle("LLM narrative (Ollama)", value=True)
     st.caption("Il risk score resta deterministico anche con LLM attivo.")
     st.markdown("---")
