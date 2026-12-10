@@ -233,8 +233,8 @@ def _show_result(result: dict):
             )
 
     st.markdown("### Attack chain")
-        chain = forensic.get("attack_chain") or []
-        st.code(" → ".join(chain) if chain else "n/d")
+    chain = forensic.get("attack_chain") or []
+    st.code(" → ".join(chain) if chain else "n/d")
 
         multi = result.get("multi_event") or {}
         if multi.get("sequences"):
