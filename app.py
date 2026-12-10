@@ -20,68 +20,168 @@ st.set_page_config(
 st.markdown(
     """
 <style>
-    .stApp { background-color: #070a0f; color: #e8f7ff; }
+    .stApp {
+        background-color: #070a0f; color: #e8f7ff;
+        --primary-color: #00E5FF;
+        --ath-cyan: #00E5FF;
+        --ath-violet: #7C5CFF;
+        --ath-success: #00FFB3;
+        --ath-warn: #FFC857;
+        --ath-crit: #FF5C7A;
+    }
     .athena-title {
         font-size: 3.2rem; font-weight: 800; letter-spacing: 6px; text-align: center;
-        background: linear-gradient(90deg, #00f5ff, #7a5cff, #00f5ff);
+        background: linear-gradient(90deg, #00E5FF, #7C5CFF, #00E5FF);
         -webkit-background-clip: text; -webkit-text-fill-color: transparent;
         margin-bottom: 0.2rem;
     }
     .subtitle { text-align:center; color:#7ad7ff; letter-spacing:2px; margin-bottom:1rem; }
     .status-box {
-        background: rgba(0,245,255,0.08); border:1px solid #1ec8e0; border-radius:8px;
+        background: rgba(0,229,255,0.08); border:1px solid rgba(0,229,255,0.35); border-radius:8px;
         padding:0.55rem 0.8rem; margin:0.35rem 0; color:#b8f4ff; font-size:0.92rem;
     }
     .finding-card {
-        border-left: 3px solid #00f5ff; background: rgba(0,30,40,0.55);
+        border-left: 3px solid #00E5FF; background: rgba(0,30,40,0.55);
         padding: 0.75rem 1rem; margin: 0.4rem 0; border-radius: 6px;
     }
-    /* —— Control Panel (sidebar) —— */
-    section[data-testid="stSidebar"] {
-        background: linear-gradient(180deg, #06090e 0%, #0a121c 55%, #070b12 100%);
-        border-right: 1px solid rgba(0, 245, 255, 0.18);
-    }
-    section[data-testid="stSidebar"] .block-container { padding-top: 1.1rem; }
-    .cp-brand {
-        font-size: 0.72rem; letter-spacing: 0.28em; color: #00f5ff;
-        font-weight: 700; text-transform: uppercase; margin: 0 0 0.15rem 0;
-    }
-    .cp-title {
-        font-size: 1.35rem; font-weight: 800; letter-spacing: 0.12em;
-        color: #e8f7ff; margin: 0 0 0.25rem 0;
-    }
-    .cp-sub {
-        color: #5a8aa0; font-size: 0.78rem; letter-spacing: 0.04em;
-        margin-bottom: 0.85rem;
-    }
-    .cp-section {
-        font-size: 0.68rem; letter-spacing: 0.22em; color: #7ad7ff;
-        text-transform: uppercase; font-weight: 700;
-        margin: 0.9rem 0 0.45rem 0; padding-bottom: 0.25rem;
-        border-bottom: 1px solid rgba(0, 245, 255, 0.15);
-    }
-    .cp-pulse {
-        display: flex; align-items: center; gap: 0.45rem;
-        background: rgba(0, 245, 255, 0.06);
-        border: 1px solid rgba(30, 200, 224, 0.35);
-        border-radius: 8px; padding: 0.45rem 0.65rem;
-        color: #9edfff; font-size: 0.82rem; margin: 0.3rem 0;
-    }
-    .cp-dot {
-        width: 7px; height: 7px; border-radius: 50%;
-        background: #00f5ff; box-shadow: 0 0 8px #00f5ff;
-        flex-shrink: 0;
-    }
-    .cp-dot.warn { background: #ffb020; box-shadow: 0 0 8px #ffb020; }
-    .cp-dot.off { background: #3a4a55; box-shadow: none; }
-    .cp-case {
-        background: rgba(122, 92, 255, 0.08);
-        border: 1px solid rgba(122, 92, 255, 0.35);
-        border-radius: 8px; padding: 0.55rem 0.7rem;
-        color: #d8e8ff; font-size: 0.82rem; margin: 0.35rem 0 0.5rem 0;
-    }
-    .cp-case b { color: #c4b5ff; }
-    .cp-hint { color: #5a7a8a; font-size: 0.72rem; margin-top: 0.15rem; }
+/* === Mission Control Console v1.2 === */
+section[data-testid="stSidebar"],
+section[data-testid="stSidebar"] > div,
+section[data-testid="stSidebar"] > div > div {
+    border-right: none !important;
+    outline: none !important;
+}
+section[data-testid="stSidebar"] {
+    background: linear-gradient(180deg, #080c12 0%, #0a1018 50%, #070b10 100%);
+    box-shadow: none !important;
+}
+/* soft depth only — no hard vertical separator line */
+section[data-testid="stSidebar"] > div {
+    box-shadow: inset -18px 0 32px -24px rgba(0, 229, 255, 0.10);
+}
+/* hide Streamlit resize/separator rail if present */
+div[data-testid="stSidebarCollapsedControl"],
+section[data-testid="stSidebar"] [data-testid="stSidebarNavSeparator"] {
+    border: none !important;
+    box-shadow: none !important;
+}
+section[data-testid="stSidebar"] .block-container {
+    padding: 0.5rem 0.7rem 0.65rem 0.7rem !important;
+}
+section[data-testid="stSidebar"] [data-testid="stElementContainer"] {
+    margin-bottom: 0.1rem !important;
+}
+section[data-testid="stSidebar"] [data-testid="stVerticalBlock"] {
+    gap: 0.25rem !important;
+}
+section[data-testid="stSidebar"] .stMarkdown p { margin-bottom: 0.1rem !important; }
+section[data-testid="stSidebar"] label,
+section[data-testid="stSidebar"] [data-testid="stWidgetLabel"] p {
+    font-size: 0.8rem !important; color: #c5e2ef !important;
+}
+section[data-testid="stSidebar"] div[data-baseweb="select"] > div {
+    background-color: rgba(0, 229, 255, 0.06) !important;
+    border-color: rgba(0, 229, 255, 0.28) !important;
+    min-height: 1.9rem !important; font-size: 0.82rem !important;
+}
+section[data-testid="stSidebar"] .stButton > button {
+    border-radius: 6px !important; min-height: 1.9rem !important;
+    padding-top: 0.2rem !important; padding-bottom: 0.2rem !important;
+    font-size: 0.78rem !important; letter-spacing: 0.04em;
+    border: 1px solid rgba(0, 229, 255, 0.35) !important;
+    background: rgba(0, 229, 255, 0.08) !important; color: #e8f7ff !important;
+}
+section[data-testid="stSidebar"] .stButton > button:hover {
+    border-color: #00E5FF !important;
+    background: rgba(0, 229, 255, 0.16) !important; color: #00E5FF !important;
+}
+section[data-testid="stSidebar"] [data-baseweb="switch"] > div {
+    background-color: #1a2733 !important; height: 18px !important; min-width: 34px !important;
+}
+section[data-testid="stSidebar"] [data-baseweb="switch"][aria-checked="true"] > div,
+section[data-testid="stSidebar"] [data-baseweb="switch"] > div[data-checked="true"] {
+    background-color: #00E5FF !important;
+    box-shadow: 0 0 10px rgba(0, 229, 255, 0.45);
+}
+section[data-testid="stSidebar"] [data-baseweb="switch"] > div[style*="rgb(255, 75"],
+section[data-testid="stSidebar"] [data-baseweb="switch"] > div[style*="rgb(255,43"],
+section[data-testid="stSidebar"] [data-baseweb="switch"] > div[style*="rgb(255, 82"] {
+    background-color: #00E5FF !important;
+    box-shadow: 0 0 10px rgba(0, 229, 255, 0.4);
+}
+section[data-testid="stSidebar"] div[data-baseweb="slider"] div[role="slider"] {
+    background-color: #00E5FF !important;
+    box-shadow: 0 0 6px rgba(0, 229, 255, 0.5);
+}
+.cp-brand {
+    font-size: 0.62rem; letter-spacing: 0.32em; color: #00E5FF;
+    font-weight: 700; text-transform: uppercase; margin: 0; line-height: 1.2;
+}
+.cp-title {
+    font-size: 1.05rem; font-weight: 800; letter-spacing: 0.16em;
+    color: #e8f7ff; margin: 0.05rem 0 0.08rem 0; line-height: 1.15;
+}
+.cp-sub {
+    color: #5a7a8c; font-size: 0.66rem; letter-spacing: 0.1em;
+    margin: 0 0 0.3rem 0; text-transform: uppercase;
+}
+.cp-section {
+    font-size: 0.6rem; letter-spacing: 0.2em; color: #00E5FF;
+    text-transform: uppercase; font-weight: 700;
+    margin: 0.5rem 0 0.22rem 0; padding: 0 0 0.15rem 0;
+    border-bottom: 1px solid rgba(0, 229, 255, 0.12);
+    display: flex; align-items: center; gap: 0.35rem;
+}
+.cp-section::before {
+    content: ""; width: 5px; height: 5px; border-radius: 1px;
+    background: #00E5FF; box-shadow: 0 0 5px #00E5FF; flex-shrink: 0;
+}
+.cp-hint { color: #5a7a8a; font-size: 0.64rem; margin: 0.05rem 0 0.1rem 0; line-height: 1.25; }
+.cp-engines { display: flex; flex-wrap: wrap; gap: 0.25rem; margin: 0.12rem 0 0.2rem 0; }
+.cp-chip {
+    font-size: 0.6rem; letter-spacing: 0.03em; padding: 0.1rem 0.38rem;
+    border-radius: 999px; border: 1px solid rgba(0, 229, 255, 0.28);
+    background: rgba(0, 229, 255, 0.07); color: #9edfff; white-space: nowrap;
+}
+.cp-chip.on { border-color: rgba(0,255,179,0.45); background: rgba(0,255,179,0.08); color: #00FFB3; }
+.cp-chip.off { border-color: rgba(90,110,120,0.35); background: rgba(20,28,36,0.6); color: #6a7a85; }
+.cp-case {
+    background: rgba(124, 92, 255, 0.07); border: 1px solid rgba(124, 92, 255, 0.28);
+    border-radius: 6px; padding: 0.38rem 0.5rem; color: #d8e8ff;
+    font-size: 0.72rem; margin: 0.12rem 0 0.25rem 0; line-height: 1.3;
+}
+.cp-case b { color: #b8a6ff; font-weight: 700; letter-spacing: 0.06em; font-size: 0.64rem; }
+.cp-dot {
+    width: 6px; height: 6px; border-radius: 50%; background: #00E5FF;
+    box-shadow: 0 0 6px #00E5FF; flex-shrink: 0; display: inline-block;
+}
+.cp-dot.ok { background: #00FFB3; box-shadow: 0 0 6px #00FFB3; }
+.cp-dot.warn { background: #FFC857; box-shadow: 0 0 6px #FFC857; }
+.cp-dot.off { background: #3a4a55; box-shadow: none; }
+.cp-dot.crit { background: #FF5C7A; box-shadow: 0 0 6px #FF5C7A; }
+.cp-health {
+    background: rgba(0, 229, 255, 0.04); border: 1px solid rgba(0, 229, 255, 0.18);
+    border-radius: 8px; padding: 0.4rem 0.5rem; margin: 0.08rem 0 0.15rem 0;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+.cp-health-title {
+    font-size: 0.6rem; letter-spacing: 0.18em; text-transform: uppercase;
+    color: #7C5CFF; font-weight: 700; margin: 0 0 0.3rem 0;
+}
+.cp-health-row {
+    display: grid; grid-template-columns: 10px minmax(0, 1.2fr) minmax(0, 1fr);
+    align-items: center; gap: 0.3rem; padding: 0.1rem 0;
+    font-size: 0.66rem; line-height: 1.2;
+    border-bottom: 1px solid rgba(255,255,255,0.03);
+}
+.cp-health-row:last-of-type { border-bottom: none; }
+.cp-health-row .k { color: #9eb6c4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cp-health-row .v { color: #e8f7ff; text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cp-health-foot {
+    margin-top: 0.28rem; padding-top: 0.25rem;
+    border-top: 1px solid rgba(0, 229, 255, 0.12);
+    font-size: 0.66rem; color: #00FFB3; letter-spacing: 0.04em;
+}
 </style>
 """,
     unsafe_allow_html=True,
@@ -181,12 +281,20 @@ def _pipeline_options() -> dict:
 
 def _apply_profile(profile: str) -> None:
     """Map investigation profile → engine toggles (risk stays deterministic)."""
+    # (llm, special, yara, hash_ioc, diagnosis)
     presets = {
         "Full DFIR": (True, True, True, True, True),
-        "Fast": (False, True, False, True, True),
-        "Rules only": (False, False, False, False, False),
-        "Malware focus": (True, True, True, True, True),
+        "Quick Triage": (False, True, False, True, False),
+        "Threat Hunting": (True, True, True, True, True),
+        "Malware Analysis": (True, True, True, True, True),
+        "Threat Intelligence": (False, False, False, True, False),
     }
+    aliases = {
+        "Fast": "Quick Triage",
+        "Rules only": "Threat Intelligence",
+        "Malware focus": "Malware Analysis",
+    }
+    profile = aliases.get(profile, profile)
     llm, special, yara, hash_ioc, dx = presets.get(profile, presets["Full DFIR"])
     st.session_state.cp_enable_llm = llm
     st.session_state.cp_enable_special = special
@@ -212,11 +320,25 @@ with st.sidebar:
     st.markdown('<div class="cp-brand">ATHENA DFIR</div>', unsafe_allow_html=True)
     st.markdown('<div class="cp-title">CONTROL PANEL</div>', unsafe_allow_html=True)
     st.markdown(
-        '<div class="cp-sub">pipeline · view · case — local-first</div>',
+        '<div class="cp-sub">mission control · local-first</div>',
         unsafe_allow_html=True,
     )
+
     st.markdown('<div class="cp-section">Pipeline</div>', unsafe_allow_html=True)
-    _profiles = ["Full DFIR", "Fast", "Rules only", "Malware focus"]
+    _profiles = [
+        "Full DFIR",
+        "Quick Triage",
+        "Threat Hunting",
+        "Malware Analysis",
+        "Threat Intelligence",
+    ]
+    _legacy = {
+        "Fast": "Quick Triage",
+        "Rules only": "Threat Intelligence",
+        "Malware focus": "Malware Analysis",
+    }
+    if st.session_state.cp_profile in _legacy:
+        st.session_state.cp_profile = _legacy[st.session_state.cp_profile]
     _prof_idx = (
         _profiles.index(st.session_state.cp_profile)
         if st.session_state.cp_profile in _profiles
@@ -227,28 +349,46 @@ with st.sidebar:
         _profiles,
         index=_prof_idx,
         key="cp_profile_select",
-        help="Preset rapidi. Override i moduli sotto se serve.",
+        help="Modalità operative SOC/DFIR. Override i motori in Analysis Settings.",
     )
     if profile != st.session_state.cp_profile:
         st.session_state.cp_profile = profile
         _apply_profile(profile)
 
-    st.toggle("LLM narrative (Ollama)", key="cp_enable_llm",
-              help="Narrativa JSON validata. Non altera risk né MITRE.")
-    st.toggle("Special detectors (SQLi / assembly)", key="cp_enable_special",
-              help="Euristiche SQLi, .NET/assembly, shellcode.")
-    st.toggle("YARA locale", key="cp_enable_yara",
-              help="Regole .yar locali (pip install -e '.[yara]').")
-    st.toggle("Hash → KG IOC", key="cp_enable_hash_ioc",
-              help="Match hash telemetria vs IOC nel Knowledge Graph.")
-    st.toggle("Differential diagnosis", key="cp_enable_diagnosis",
-              help="Ipotesi concorrenti + counterfactual.")
+    _opts_live = _pipeline_options()
+    _chip = (
+        ("LLM", _opts_live["enable_llm"]),
+        ("Special", _opts_live["enable_special"]),
+        ("YARA", _opts_live["enable_yara"]),
+        ("HashIOC", _opts_live["enable_hash_ioc"]),
+        ("Dx", _opts_live["enable_diagnosis"]),
+    )
+    _chips_html = "".join(
+        '<span class="cp-chip {0}">{1}</span>'.format("on" if on else "off", lab)
+        for lab, on in _chip
+    )
     st.markdown(
-        '<div class="cp-hint">Risk score sempre deterministico. LLM solo narrativa.</div>',
+        '<div class="cp-hint">Motori attivi</div><div class="cp-engines">{0}</div>'.format(_chips_html),
         unsafe_allow_html=True,
     )
 
-    st.markdown('<div class="cp-section">View</div>', unsafe_allow_html=True)
+    st.markdown('<div class="cp-section">Analysis Settings</div>', unsafe_allow_html=True)
+    st.toggle("LLM Narrative", key="cp_enable_llm",
+              help="Narrativa JSON validata (Ollama). Non altera risk né MITRE.")
+    st.toggle("Special Detectors", key="cp_enable_special",
+              help="SQLi / assembly / shellcode heuristics.")
+    st.toggle("YARA Local", key="cp_enable_yara",
+              help="Regole .yar locali (pip install -e '.[yara]').")
+    st.toggle("Hash → KG IOC", key="cp_enable_hash_ioc",
+              help="Match hash telemetria vs IOC nel Knowledge Graph.")
+    st.toggle("Differential Diagnosis", key="cp_enable_diagnosis",
+              help="Ipotesi concorrenti + counterfactual.")
+    st.markdown(
+        '<div class="cp-hint">Risk score deterministico · LLM solo narrativa</div>',
+        unsafe_allow_html=True,
+    )
+
+    st.markdown('<div class="cp-section">View Filters</div>', unsafe_allow_html=True)
     st.select_slider(
         "Severità minima",
         options=["low", "medium", "high", "critical"],
@@ -274,15 +414,19 @@ with st.sidebar:
         except Exception:
             _src_name = str(_src)
         st.markdown(
-            f'<div class="cp-case"><b>LAST</b> {_src_name}<br/>'
-            f'risk={_risk.get("level", "n/a")} ({_risk.get("score", 0)}) · '
-            f'findings={len(_last.get("findings") or [])} · '
-            f'ioc={len(_last.get("iocs") or [])}</div>',
+            '<div class="cp-case"><b>SELECTED</b> {0}<br/>'
+            'risk={1} ({2}) · findings={3} · ioc={4}</div>'.format(
+                _src_name,
+                _risk.get("level", "n/a"),
+                _risk.get("score", 0),
+                len(_last.get("findings") or []),
+                len(_last.get("iocs") or []),
+            ),
             unsafe_allow_html=True,
         )
     else:
         st.markdown(
-            '<div class="cp-case"><b>LAST</b> nessun case in sessione</div>',
+            '<div class="cp-case"><b>SELECTED</b> nessun case in sessione</div>',
             unsafe_allow_html=True,
         )
     c_clear, c_demo = st.columns(2)
@@ -295,17 +439,21 @@ with st.sidebar:
             st.session_state["cp_run_demo"] = True
             st.rerun()
 
-    st.markdown('<div class="cp-section">System</div>', unsafe_allow_html=True)
+    st.markdown('<div class="cp-section">System Health</div>', unsafe_allow_html=True)
     tech_n = len(getattr(orch.kg, "techniques", {}) or {})
     rules_n = len(getattr(orch.correlator, "rules", []) or [])
     try:
         from athena.engines.soc.detectors.yara_scan import YaraDetector
         _yi = YaraDetector().info()
-        _yara_label = f"{_yi.get('status')} · {len(_yi.get('rule_files') or [])} rules"
-        _yara_dot = "cp-dot" if _yi.get("status") == "ok" else "cp-dot warn"
+        _yst = str(_yi.get("status") or "n/d")
+        if _yst == "ok":
+            _yara_val, _yara_dot = "Ready", "ok"
+        elif _yst in {"yara_not_installed", "no_rules", "rules_dir_missing", "disabled"}:
+            _yara_val, _yara_dot = "Optional", "warn"
+        else:
+            _yara_val, _yara_dot = _yst[:18], "warn"
     except Exception:
-        _yara_label = "n/d"
-        _yara_dot = "cp-dot off"
+        _yara_val, _yara_dot = "Optional", "off"
     try:
         _hn = sum(
             1
@@ -314,28 +462,36 @@ with st.sidebar:
         )
     except Exception:
         _hn = 0
-    with st.expander("Pulse", expanded=False):
-        st.markdown(
-            f'<div class="cp-pulse"><span class="cp-dot"></span>'
-            f'KG {kg_stats.get("node_count", 0)}n · {kg_stats.get("edge_count", 0)}e</div>',
-            unsafe_allow_html=True,
-        )
-        st.markdown(
-            f'<div class="cp-pulse"><span class="cp-dot"></span>'
-            f'MITRE {tech_n} · rules {rules_n}</div>',
-            unsafe_allow_html=True,
-        )
-        st.markdown(
-            f'<div class="cp-pulse"><span class="{_yara_dot}"></span>'
-            f'YARA {_yara_label}</div>',
-            unsafe_allow_html=True,
-        )
-        st.markdown(
-            f'<div class="cp-pulse"><span class="cp-dot"></span>Hash IOC {_hn}</div>',
-            unsafe_allow_html=True,
-        )
-        _opts_now = _pipeline_options()
-        st.caption(f"Moduli attivi: {sum(1 for v in _opts_now.values() if v)}/{len(_opts_now)}")
+    _kg_n = int(kg_stats.get("node_count", 0) or 0)
+    _kg_e = int(kg_stats.get("edge_count", 0) or 0)
+    _kg_dot = "ok" if _kg_n > 0 else "warn"
+    _mitre_dot = "ok" if tech_n > 0 else "warn"
+    _mitre_val = "Active" if tech_n > 0 else "Seed"
+    _opts_now = _pipeline_options()
+    _mod_on = sum(1 for v in _opts_now.values() if v)
+    _mod_tot = len(_opts_now)
+    _ioc_dot = "ok" if _hn else "off"
+    _health = (
+        '<div class="cp-health">'
+        '<div class="cp-health-title">System Health</div>'
+        '<div class="cp-health-row"><span class="cp-dot {0}"></span>'
+        '<span class="k">KG Ready</span><span class="v">{1} nodes / {2} edges</span></div>'
+        '<div class="cp-health-row"><span class="cp-dot ok"></span>'
+        '<span class="k">Detection Rules</span><span class="v">{3}</span></div>'
+        '<div class="cp-health-row"><span class="cp-dot {4}"></span>'
+        '<span class="k">MITRE Coverage</span><span class="v">{5}</span></div>'
+        '<div class="cp-health-row"><span class="cp-dot {6}"></span>'
+        '<span class="k">YARA</span><span class="v">{7}</span></div>'
+        '<div class="cp-health-row"><span class="cp-dot {8}"></span>'
+        '<span class="k">IOC Indexed</span><span class="v">{9}</span></div>'
+        '<div class="cp-health-foot">Modules Active: {10}/{11}</div>'
+        "</div>"
+    ).format(
+        _kg_dot, _kg_n, _kg_e, rules_n, _mitre_dot, _mitre_val,
+        _yara_dot, _yara_val, _ioc_dot, _hn, _mod_on, _mod_tot,
+    )
+    st.markdown(_health, unsafe_allow_html=True)
+
 
 enable_llm = bool(st.session_state.get("cp_enable_llm", True))
 
