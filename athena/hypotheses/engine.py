@@ -20,6 +20,13 @@ class DifferentialDiagnosisEngine:
 
     def diagnose(self, result: AnalysisResult) -> DiagnosisReport:
         hyps = generate_hypotheses(result)
+        # Local TP/FP learning multipliers (explainable, versioned JSON)
+        try:
+            from athena.hypotheses.weights import WeightStore
+
+            hyps = WeightStore().apply_to_hypotheses(hyps)
+        except Exception:
+            pass
         hyps = rank_hypotheses(hyps)
         hyps = apply_counterfactuals(result, hyps)
         hyps = attach_contributions(hyps)

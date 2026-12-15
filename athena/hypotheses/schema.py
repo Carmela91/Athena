@@ -20,6 +20,7 @@ class HypothesisKind(str, Enum):
     WEB_EXPLOIT = "web_exploit"
     MALWARE_EXECUTION = "malware_execution"
     PERSISTENCE = "persistence"
+    AI_AGENT_MEDIATED = "ai_agent_mediated"
     BENIGN_ADMIN = "benign_admin"
     NOISE_FALSE_POSITIVE = "noise_false_positive"
     INSUFFICIENT_DATA = "insufficient_data"

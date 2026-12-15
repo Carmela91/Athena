@@ -1,4 +1,4 @@
-﻿# Python
+# Python
 .venv/
 venv/
 __pycache__/
@@ -32,7 +32,9 @@ enterprise-attack.json
 Thumbs.db
 
 # Temp / local scratch
-_*.py
+# Scratch scripts only at repo root (do NOT ignore package __init__.py)
+/_*.py
+!**/__init__.py
 scripts_smoke_test.py
 athena_report.md
 *.stix.json
@@ -41,3 +43,14 @@ case_*.md
 
 # Streamlit
 .streamlit/secrets.toml
+
+athena/data/weights/claim_weights.json
+athena/data/cases/*.json
+!athena/data/cases/.gitkeep
+!athena/data/weights/.gitkeep
+
+# Runtime audit trails
+athena/data/audit/*.audit.jsonl
+athena/data/audit/*.jsonl
+!athena/data/audit/.gitkeep
+

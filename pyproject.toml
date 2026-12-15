@@ -10,9 +10,12 @@ dependencies = [
     "pydantic",
     "rich",
     "pyyaml",
+    "fastapi",
+    "uvicorn",
 ]
 [project.scripts]
 athena = "athena.cli.main:app"
+athena-api = "athena.api.server:main"
 
 [tool.setuptools.packages.find]
 where = ["."]

@@ -44,6 +44,8 @@ class FindingKind(str, Enum):
     ASSEMBLY = "assembly"
     YARA = "yara"
     HASH_IOC = "hash_ioc"
+    PE_TRIAGE = "pe_triage"
+    AI_AGENT = "ai_agent"
 
 
 class EvidenceRef(BaseModel):

@@ -1,0 +1,7 @@
+{
+  "id": "gc_basic_cmd",
+  "description": "Minimal cmd whoami — should produce a diagnosis without crash",
+  "fixture": "test.json",
+  "expected_leading_kinds": [],
+  "min_leading_confidence": 0.0
+}

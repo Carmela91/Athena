@@ -241,21 +241,33 @@ def generate_hypotheses(result: AnalysisResult) -> list[Hypothesis]:
             mitre=["T1620", "T1059.001"],
             source="assembly",
         ))
-    if not mal_f and not any(h.get("detector") in {"yara", "hash_ioc", "assembly_malware"} for h in special):
+    pe_hits = [h for h in special if h.get("detector") == "pe_triage"]
+    if pe_hits:
+        strong_pe = [h for h in pe_hits if str(h.get("severity", "")).lower() in {"high", "critical"} or (h.get("metadata") or {}).get("signals")]
+        h3_claims.append(_claim(
+            ClaimPolarity.SUPPORT,
+            f"PE triage statico: {len(pe_hits)} report"
+            + (f", segnali={sum(len((h.get('metadata') or {}).get('signals') or []) for h in pe_hits)}" if strong_pe else ""),
+            weight=2.4 if strong_pe else 1.2,
+            event_indices=[h.get("event_index") for h in pe_hits if h.get("event_index") is not None][:8],
+            mitre=["T1027.002", "T1204"],
+            source="pe_triage",
+        ))
+    if not mal_f and not any(h.get("detector") in {"yara", "hash_ioc", "assembly_malware", "pe_triage"} for h in special):
         h3_claims.append(_claim(
             ClaimPolarity.CONTRADICT,
-            "Nessun segnale malware/YARA/hash/assembly",
+            "Nessun segnale malware/YARA/hash/assembly/PE triage",
             weight=2.2,
             source="engine",
         ))
     hyps.append(Hypothesis(
         kind=HypothesisKind.MALWARE_EXECUTION,
         title="Esecuzione malware / payload assembly o hash noto",
-        narrative="Il caso è dominato da payload, packing, reflection load o hash IOC noti localmente.",
+        narrative="Il caso è dominato da payload, packing, reflection load, PE triage o hash IOC noti localmente.",
         claims=h3_claims,
         mitre_ids=[t for t in mitre if t.startswith(("T1620", "T1027", "T1055", "T1204", "T1127"))][:8],
         attack_phases=["execution", "defense-evasion"],
-        tags=["malware", "assembly", "yara"],
+        tags=["malware", "assembly", "yara", "pe"],
     ))
 
     # --- H4: credential access ---
@@ -322,6 +334,73 @@ def generate_hypotheses(result: AnalysisResult) -> list[Hypothesis]:
         mitre_ids=sorted(pers_mitre)[:6],
         attack_phases=["persistence"],
         tags=["persistence"],
+    ))
+
+    # --- H5b: AI-agent-mediated activity ---
+    ai_hits = [h for h in special if h.get("detector") == "ai_agent_abuse"]
+    ai_f = _findings(result, FindingKind.AI_AGENT) if hasattr(FindingKind, "AI_AGENT") else []
+    h_ai_claims: list[Claim] = []
+    if ai_hits or ai_f:
+        high_ai = [h for h in ai_hits if str(h.get("severity", "")).lower() in {"high", "critical"}]
+        h_ai_claims.append(_claim(
+            ClaimPolarity.SUPPORT,
+            f"Segnali AI-agent abuse: {len(ai_hits or ai_f)} hit"
+            + (f" (high={len(high_ai)})" if high_ai else ""),
+            weight=2.8 if high_ai else 2.0,
+            event_indices=[h.get("event_index") for h in ai_hits if h.get("event_index") is not None][:10],
+            evidence_refs=refs_for_findings(ai_f),
+            mitre=["T1059", "T1204", "T1552"],
+            source="ai_agent",
+        ))
+        if any(h.get("rule_id") == "ai-agent-parent-lolbin" for h in ai_hits):
+            h_ai_claims.append(_claim(
+                ClaimPolarity.SUPPORT,
+                "Parent agent-like ha spawnato LOLBin/shell",
+                weight=2.4,
+                source="ai_agent",
+                mitre=["T1059"],
+            ))
+        if any(h.get("rule_id") == "ai-agent-secret-touch" for h in ai_hits):
+            h_ai_claims.append(_claim(
+                ClaimPolarity.SUPPORT,
+                "Processo agent-like ha toccato path secret/credential",
+                weight=2.6,
+                source="ai_agent",
+                mitre=["T1552"],
+            ))
+        if any(h.get("rule_id") == "ai-agent-tool-loop" for h in ai_hits):
+            h_ai_claims.append(_claim(
+                ClaimPolarity.SUPPORT,
+                "Burst multi-tool LOLBin dallo stesso parent (loop agentic-like)",
+                weight=2.2,
+                source="ai_agent",
+            ))
+    else:
+        h_ai_claims.append(_claim(
+            ClaimPolarity.CONTRADICT,
+            "Nessun segnale di mediazione da agente AI / MCP / tool-call",
+            weight=1.6,
+            source="engine",
+        ))
+    # benign-dev contradict soft
+    if risk < 40 and not any(str(h.get("severity", "")).lower() == "high" for h in ai_hits):
+        h_ai_claims.append(_claim(
+            ClaimPolarity.CONTRADICT,
+            "Risk contenuto: possibile workflow dev/agent legittimo",
+            weight=1.2,
+            source="risk",
+        ))
+    hyps.append(Hypothesis(
+        kind=HypothesisKind.AI_AGENT_MEDIATED,
+        title="Attività mediata da agente AI / tool-calling",
+        narrative=(
+            "I segnali suggeriscono che l'esecuzione offensiva o la raccolta secret "
+            "passi da un orchestratore agent-like (IDE/agent/MCP), non solo da malware classico."
+        ),
+        claims=h_ai_claims,
+        mitre_ids=[t for t in mitre if t.startswith(("T1059", "T1204", "T1552", "T1106", "T1071"))][:8],
+        attack_phases=["execution", "credential-access", "collection"],
+        tags=["ai", "agent", "mcp"],
     ))
 
     # --- H6: benign admin / FP noise ---
@@ -435,6 +514,29 @@ def _attach_missing(hyps: list[Hypothesis], result: AnalysisResult) -> None:
 
     for h in hyps:
         local = list(common)
+        if h.kind == HypothesisKind.AI_AGENT_MEDIATED:
+            local.append(MissingEvidence(
+                description="Transcript/tool-call log dell'app agent (MCP/IDE/copilot)",
+                why_it_matters="Conferma se l'esecuzione deriva da prompt injection o tool policy bypass",
+                suggested_action="Estrarre log MCP/plugin, transcript agent e config tools nella stessa window",
+                priority="high",
+                related_hypothesis_ids=[h.hypothesis_id],
+            ))
+            local.append(MissingEvidence(
+                description="Proxy/API gateway logs verso provider LLM",
+                why_it_matters="Collega agent locale a canale AI e possibile exfil di contesto",
+                suggested_action="Correlare DNS/HTTPS a api.openai.com/anthropic/ollama con PID agent",
+                priority="medium",
+                related_hypothesis_ids=[h.hypothesis_id],
+            ))
+        if h.kind == HypothesisKind.MALWARE_EXECUTION:
+            local.append(MissingEvidence(
+                description="Sample PE preservato per triage statico completo (imphash/imports)",
+                why_it_matters="Conferma packer/injection imports oltre ai soli command line",
+                suggested_action="Acquisire Image path e rieseguire PE triage / YARA su file",
+                priority="medium",
+                related_hypothesis_ids=[h.hypothesis_id],
+            ))
         if h.kind == HypothesisKind.WEB_EXPLOIT:
             local.append(MissingEvidence(
                 description="Log applicativi web / query SQL raw",

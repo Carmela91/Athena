@@ -1,0 +1,379 @@
+﻿================================================================================
+  ATHENA — COSA FA (panoramica completa)
+  Local Cyber Intelligence Copilot for SOC, DFIR & Threat Intelligence
+================================================================================
+  Versione documentata: v1.x (DDX v2 + Local CTI Memory + Control Panel)
+  Repository: https://github.com/Carmela91/Athena
+  Autrice: Carmela Mandato
+  Data documento: 15/12/2026
+================================================================================
+
+1. IN UNA FRASE
+---------------
+Athena trasforma telemetria di sicurezza grezza (Sysmon JSON/XML, hash, command
+line) in conclusioni forensi SPIEGABILI, multi-ipotesi e 100% locali — senza
+usare un LLM cloud come fonte di verità.
+
+Principio guida:
+  L'LLM è un GIUDICE/NARRATORE, non un ORACOLO.
+  Risk, MITRE e ranking delle ipotesi restano DETERMINISTICI.
+
+
+2. A CHI SERVE
+--------------
+- SOC analyst (triage, correlation, hunting)
+- DFIR investigator (timeline, process tree, diagnosis differenziale)
+- Threat intelligence / CTI locale (memoria case, similarità TTP/hash)
+- Ambienti air-gap / local-first (niente cloud obbligatorio)
+- Ricerca / tesi (explainable DFIR, multi-hypothesis ranking)
+
+
+3. INPUT CHE ACCETTA
+--------------------
+- Log Sysmon in JSON o XML
+- Fixture demo incluse:
+    test_advanced.json          catena LOLBin / persistence multi-stage
+    test_sqli_malware.json      SQLi + assembly/shellcode
+    test_hash_ioc_case.json     match hash su IOC locali
+    test_multi.json, test.json, test_hash_ioc_case.json, …
+- IOC (hash, IP, domain, URL, email) da importare nel Knowledge Graph
+- Opzionale: enterprise-attack.json (MITRE ATT&CK Enterprise STIX)
+
+
+4. COME SI USA
+--------------
+4.1 Interfaccia Web (Streamlit)
+    streamlit run app.py
+    http://localhost:8501
+
+    Sidebar — CONTROL PANEL
+      Pulse              contatori live: KG, MITRE, rules, YARA, hash IOC, CTI memory
+      Motori attivi      badge on/off: Correlation, DDX, CTI Memory, Special, YARA,
+                         Hash IOC, LLM
+      Analysis Settings  toggle collegati alla pipeline (risk resta deterministico)
+      Investigation mode hint timeline / process tree / evidence / storyboard
+
+    Tab principali
+      CASE / LOG         upload log, avvio analisi, demo fixture, export
+      DIAGNOSI           DDX v2 completo (vedi sezione 6)
+      MITRE / IOC        lookup technique e investigazione IOC
+      KNOWLEDGE GRAPH    stats e path sul grafo SQLite locale
+      METODO             principi di design (LLM giudice, non oracolo)
+
+4.2 CLI (Typer) — comando `athena`
+    athena analyze <file> [--json] [--report] [--stix] [--llm/--no-llm]
+    athena diagnose <file> [-o] [--stix]
+    athena investigate <ioc|Txxxx>
+    athena mitre <Txxxx>
+    athena mitre-search <keyword>
+    athena report <file> [-o] [--stix]
+    athena export-stix <case.json|log> [-o]
+    athena iocs import|list|export|…
+    athena memory list
+    athena memory similar <file> [--top] [--min-score] [--persist]
+    athena memory purge [--id] --yes
+    athena learn <source>   (alias import IOC)
+
+4.3 Deploy
+    Locale: venv + pip install -e . + streamlit run app.py
+    Streamlit Cloud: repo Carmela91/Athena, main, app.py
+
+
+5. PIPELINE DI ANALISI (cosa succede quando carichi un case)
+-------------------------------------------------------------
+  1) PARSE
+       SysmonParser normalizza eventi JSON/XML (process, network, …).
+
+  2) CORRELATION (deterministica)
+       Regole YAML versionate + sequenze multi-evento + comportamenti
+       (LOLBin, persistence, …) sul process tree / timeline.
+
+  3) DETECTOR SPECIALI
+       SQLi heuristics
+       Assembly / .NET / shellcode signals
+       YARA locale (opzionale: pip install -e ".[yara]")
+       Hash → match su IOC del Knowledge Graph locale (no cloud)
+
+  4) FORENSICS
+       Timeline ordinata
+       Process tree (GUID parent/child)
+       Estrazione IOC (ip, domain, url, md5/sha1/sha256, email)
+       Attack chain sintetica
+
+  5) KNOWLEDGE GRAPH (SQLite)
+       Nodi: technique, IOC, detection rules, log events, case
+       Edge: relazioni (DETECTS, OBSERVED_*, …)
+       Ingest MITRE opzionale da enterprise-attack.json
+       Path e insight contestuali per le technique colpite
+
+  6) EXPLAINABILITY
+       Ogni finding ha evidence_refs tracciabili
+       (event_index, field, matched_token, rule_id, snippet, …)
+       Summary deterministico PRIMA di qualsiasi LLM
+
+  7) RISK SCORING
+       Score e livello (BASSO/MEDIO/ALTO/CRITICO) con breakdown
+       interamente deterministico
+
+  8) DIFFERENTIAL DIAGNOSIS ENGINE v2  (cuore innovativo)
+       Vedi sezione 6
+
+  9) LOCAL CTI MEMORY
+       Fingerprint del case + similarità con case passati + persistenza KG
+       Vedi sezione 7
+
+ 10) REPORT / EXPORT
+       Markdown DFIR (con sezioni DDX + memory)
+       Case JSON
+       Bundle STIX 2.1
+
+ 11) LLM OPZIONALE (Ollama locale)
+       Narrativa strutturata JSON validata
+       NON crea ipotesi, NON ranka, NON inventa MITRE, NON cambia il risk
+
+
+6. DIFFERENTIAL DIAGNOSIS v2 (DDX) — dettaglio
+-----------------------------------------------
+Obiettivo: non "ecco l'alert", ma "ecco tutte le spiegazioni plausibili
+e perché una è più forte delle altre".
+
+6.1 Ipotesi concorrenti (generator + scorer)
+    Famiglie tipiche:
+      - malicious_chain          catena multi-stage
+      malware_execution          payload / assembly / YARA / hash noto
+      web_exploit                SQLi / exploit web
+      credential_access          dumping / secrets
+      persistence                task / run key / servizi
+      benign_admin               attività amministrativa / FP
+      insufficient_data          telemetria troppo scarsa
+
+    Ogni ipotesi ha:
+      - claims SUPPORT con peso
+      - claims CONTRADICT con peso
+      - confidence 0..1 da squash logistico su (support - 1.15*contradict)
+      - missing evidence suggerite
+      - counterfactual automatico (drop eventi pivot)
+      - rank
+
+6.2 Confidence Contribution (leave-one-out)
+    Per ogni claim mostra:
+      +2.40  Encoded PowerShell
+      +1.80  Registry Run Key
+      -1.00  Allowlist baseline
+    e delta_if_removed: quanto cade la confidence se togli quel claim.
+    Risposta alla domanda: "Quale evidenza sta davvero guidando la conclusione?"
+
+6.3 What-If Counterfactual interattivo
+    L'analista toglie claim e/o event index.
+    Athena ricalcola TUTTE le ipotesi con lo STESSO scorer.
+    Output:
+      conf before → after
+      leader flip sì/no
+      interpretazione testuale
+    Es.: Malware 87% → 42%, Admin Tool 8% → 39%.
+
+6.4 DDX Graph
+    Nodi: hypothesis | claim | event | evidence | missing
+    Archi: supports | contradicts | grounded_in | gap_for
+    Export: ASCII (terminal/UI) + Mermaid (paper/figure)
+
+6.5 Attack Storyboard
+    Catena a blocchi per fase ATT&CK-like:
+      initial-access → execution → persistence → C2 → …
+    Ogni blocco: titolo, MITRE, confidence, event_indices, snippet, source
+
+6.6 Timeline Narrator (evidence-anchored)
+    Narrativa forense a segmenti.
+    Ogni pezzo di testo è ancorato a event_indices / MITRE.
+    NON è una summary LLM free-form.
+
+6.7 Threat Hunting Assistant
+    Playbook "se fossi un analista esperto controllererei…"
+    Esempi: dopo persistence → schtasks, Run keys, servizi, WMI, DNS
+            dopo execution  → scriptblock logging, download cradle, parent chain
+            dopo creds      → Sysmon 10 su lsass, dump file, 4624 anomali
+
+6.8 Next likely steps (adversary simulation leggera)
+    Prior analitici sulle fasi ATT&CK NON ancora osservate.
+    Es.: hai execution+persistence → possibile next Credential Dumping (T1003.001)
+    Chiarito in UI: NON è una detection, è un prior.
+
+6.9 UI tab DIAGNOSI — sotto-tab
+      Ranking + Contribution
+      What-If Counterfactual
+      DDX Graph
+      Storyboard + Narrativa
+      Hunt + Next steps
+      CTI Memory
+
+
+7. LOCAL CTI MEMORY — dettaglio
+--------------------------------
+Memoria investigativa LOCALE sul Knowledge Graph.
+
+Fingerprint del case include:
+  mitre_ids, ioc_hashes, ioc_network, sequence_types, behavior_types,
+  attack_phases, detectors, leading_kind, risk, fingerprint_hash
+
+Similarità:
+  Jaccard pesato su mitre / hash / network / sequences / behaviors / phases
+  Boost se hash IOC in comune
+  Boost soft se stessa leading hypothesis kind
+  Fingerprint identico → similarità ~99%+
+
+Persistenza:
+  nodo KG type=case
+  edge OBSERVED_TECHNIQUE / OBSERVED_IOC verso technique e IOC
+
+CLI:
+  athena memory list
+  athena memory similar <file> [--persist]
+  athena memory purge [--id] --yes
+
+UI: tab DIAGNOSI → CTI Memory (card similarità %, fingerprint, browser memoria)
+
+Esempio output:
+  Case Similarity 82% con test_advanced.json
+  ragioni: TTP comuni T1059.001, T1547.001; sequenze LOLBin chain
+
+
+8. CAPACITÀ OPERATIVE PER AREA
+------------------------------
+SOC
+  - Correlation rules YAML
+  - Sequenze multi-evento e behavior LOLBin/persistence
+  - Risk score con breakdown
+  - Special detectors (SQLi, assembly, YARA, hash IOC)
+  - Toggle motori da Control Panel
+
+DFIR
+  - Timeline forense
+  - Process tree
+  - Evidence catalog tracciabile
+  - Diagnosis differenziale multi-ipotesi
+  - What-if / contribution explainability
+  - Storyboard + narrativa ancorata
+  - Missing evidence + hunt checklist
+  - Report Markdown + case JSON + STIX 2.1
+
+Threat Intelligence / CTI
+  - Knowledge Graph locale (technique, IOC, rules, case)
+  - Import/export IOC
+  - Lookup MITRE (ID e search per nome)
+  - Local CTI Memory (similarità cross-case)
+  - Nessuna dipendenza cloud TI obbligatoria
+
+Explainability / ricerca
+  - evidence_refs su ogni finding
+  - contribution leave-one-out
+  - what-if multi-ipotesi e leader flip
+  - grafo DDX esportabile (Mermaid)
+  - tesi metodologica: multi-hypothesis DFIR senza LLM-as-oracle
+
+
+9. OUTPUT PRODOTTI
+------------------
+- Findings tipizzati (technique, sequence, behavior, ioc, sqli, malware,
+  assembly, yara, hash_ioc, graph, forensic)
+- MITRE mappings con confidence e evidence
+- RiskAssessment (score, level, breakdown)
+- ForensicBundle (timeline, process_tree, iocs, attack_chain, tags)
+- DiagnosisReport v2 (ipotesi, contribution, graph, storyboard, narrative,
+  hunt, next-steps, fingerprint, similar_cases)
+- Report Markdown DFIR
+- Case JSON (legacy + contracts)
+- Bundle STIX 2.1
+- Nodi case nel KG (se memory persist attiva)
+
+
+10. COSA ATHENA NON FA (confini onesti)
+---------------------------------------
+- Non dipende da un LLM cloud per le conclusioni
+- Non inventa technique MITRE via LLM
+- Non sostituisce un EDR completo o un SIEM enterprise
+- Non nomina "APT-X" senza CTI locale a supporto
+- Next-likely steps sono PRIOR analitici, non detection
+- YARA richiede extra opzionale e regole locali
+- MITRE full graph richiede enterprise-attack.json (altrimenti seed/skip)
+
+
+11. STACK TECNICO
+-----------------
+- Python >= 3.10
+- Streamlit (UI)
+- Typer + Rich (CLI)
+- Pydantic (contratti tipizzati)
+- PyYAML (regole detection)
+- SQLite (Knowledge Graph + case memory)
+- Ollama (LLM locale opzionale)
+- yara-python (opzionale)
+
+Moduli principali (package athena/):
+  cli/                 comandi Typer
+  engines/soc/         parser, correlation, forensics, scoring, detectors
+  hypotheses/          DDX v2 (engine, generator, scorer, contribution,
+                       whatif, graph_model, narrator, hunting, schema)
+  knowledge/           graph SQLite, case_memory, evidence_store
+  explainability/      findings + evidence_refs + summary deterministico
+  iocs/                gestione IOC locali
+  export/              STIX 2.1
+  report/              Markdown DFIR
+  llm/                 client Ollama strutturato/validato
+  models/              contracts Pydantic (AnalysisRequest/Result, …)
+  orchestrator/        pipeline end-to-end
+  data/rules|yara|iocs asset di detection e seed IOC
+
+
+12. PRINCIPI DI DESIGN
+----------------------
+1. Local-first / air-gap friendly
+2. Evidence-first — ogni conclusione porta evidence_refs
+3. KG-centric — il grafo è memoria e contesto, non solo storage
+4. Multi-hypothesis — spiegazioni concorrenti, non score opaco unico
+5. Stesso scorer ovunque — what-if e contribution non hanno formule UI-only
+6. LLM giudice/narratore — mai ranker di ipotesi, mai inventore di fatti
+7. Modularità — detector e engine sostituibili
+8. Exportabilità — Markdown, JSON, STIX 2.1
+
+
+13. VARIABILI D'AMBIENTE UTILI
+------------------------------
+  ATHENA_SKIP_MITRE=1     salta load MITRE (avvio rapido / CI)
+  ATHENA_OFFLINE_LLM=1    disabilita chiamate Ollama (test / air-gap)
+
+Opzioni pipeline (UI toggle o options dict):
+  enable_llm, enable_diagnosis, enable_memory, persist_memory,
+  enable_special, enable_yara, enable_hash_ioc
+
+
+14. TEST
+--------
+  set ATHENA_SKIP_MITRE=1
+  set ATHENA_OFFLINE_LLM=1
+  pytest tests -q
+
+Coprono tra l'altro:
+  correlation, differential diagnosis, contribution/what-if, case memory,
+  detector speciali, YARA/hash, IOC/STIX/CLI, architecture
+
+
+15. ROADMAP (alta)
+------------------
+  v1.x (now)  CLI + Streamlit Control Panel + Sysmon + MITRE/KG +
+              correlation + detectors + DDX v2 + Local CTI Memory + STIX
+  v2          update engine MITRE/CVE/Sigma, plugin TI/OSINT più ricchi
+  v3          hybrid graph search, learning loop TP/FP → pesi locali
+  v4+         multi-agent / distributed (lungo termine)
+
+
+16. MESSAGGIO CHIAVE (per demo / paper / stakeholder)
+-----------------------------------------------------
+Athena non dice solo "ecco la risposta".
+Mostra TUTTE le spiegazioni forensi plausibili, quanto pesa ogni evidenza,
+cosa succede se la togli (what-if), quale case passato assomiglia a questo,
+e cosa un analista esperto controllerrebbe dopo — tutto in locale,
+senza consegnare il ragionamento a un modello opaco.
+
+================================================================================
+  Fine documento — ATHENA_COSA_FA.txt
+================================================================================

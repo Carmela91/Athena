@@ -1,4 +1,4 @@
-﻿# ATHENA
+# ATHENA
 
 **Local Cyber Intelligence Copilot for SOC, DFIR & Threat Intelligence**
 
@@ -51,6 +51,20 @@ athena export-stix test_hash_ioc_case.json -o case.stix.json
 athena memory list
 athena memory similar test_advanced.json --persist
 athena memory purge --yes
+athena cases open test_ai_agent_case.json
+athena cases audit <case_id> --verify
+athena cases package <case_id> -o pkg.zip --redact
+athena eval
+athena serve --port 8080
+athena redact-file case.json -o case_redacted.json
+```
+
+### Local REST API
+
+```bash
+athena serve --host 127.0.0.1 --port 8080
+# docs: http://127.0.0.1:8080/docs
+# POST /analyze  POST /diagnose  GET /cases  GET /memory/similar  GET /eval/run
 ```
 
 ---
@@ -62,13 +76,19 @@ Athena turns raw security telemetry (Sysmon JSON/XML, hashes, command lines) int
 | Capability | Description |
 |---|---|
 | **SOC correlation** | Versioned YAML rules, process-tree / timeline sequences, LOLBin & persistence behaviors |
-| **Special detectors** | SQLi heuristics, .NET/assembly/shellcode signals, optional **local YARA**, **hash to KG IOC** match |
-| **Knowledge Graph** | SQLite KG (technique, IOC, detection rules, paths, **case memory**) — MITRE ingest + local IOC store |
+| **Multi-source ingest** | Sysmon + **Windows Security** (4624/4625/4688) + **DNS** query events → unified normalizer |
+| **Special detectors** | SQLi, assembly/shellcode, PE triage, AI-agent abuse, optional **local YARA**, **hash IOC** |
+| **Knowledge Graph** | SQLite KG (technique, IOC, detection rules, paths, **case memory**) — MITRE + local IOC |
 | **Explainability** | Every finding has `evidence_refs` (event, field, token, rule) |
-| **Differential Diagnosis v2** | Competing hypotheses + contribution bars + interactive what-if + DDX graph + storyboard + hunt |
-| **Local CTI Memory** | Case fingerprints on SQLite KG; cross-case similarity on hash / TTP / sequences / behaviors |
-| **DFIR exports** | Markdown report (incl. DDX + memory), case JSON, **STIX 2.1** bundle |
-| **LLM (optional)** | Local Ollama narrative *after* deterministic risk — cannot invent MITRE IDs or rank hypotheses |
+| **Differential Diagnosis v2** | Competing hypotheses + contribution + what-if + DDX graph + storyboard + hunt |
+| **Local CTI Memory** | Case fingerprints on SQLite KG; cross-case similarity |
+| **Case Workbench** | Status, notes, TP/FP weights, what-if history, package ZIP |
+| **Audit trail** | Append-only hash-chained log of analyst actions |
+| **Privacy redaction** | Export with user/host/IP/path masking (`--redact`) |
+| **Eval pack** | Golden cases + DDX metrics (`athena eval`) |
+| **REST API** | Local FastAPI: `/analyze`, `/diagnose`, `/cases`, `/memory`, `/eval` |
+| **DFIR exports** | Markdown report, case JSON, **STIX 2.1** bundle |
+| **LLM (optional)** | Local Ollama narrative *after* deterministic risk — never ranks hypotheses |
 
 ---
 
@@ -305,3 +325,31 @@ TBD (to be defined by the author).
 | **GitHub repository** | https://github.com/Carmela91/Athena |
 | **Web app entry (Streamlit)** | https://share.streamlit.io/Carmela91/Athena/main/app.py |
 | **Local UI** | http://localhost:8501 (after `streamlit run app.py`) |
+
+---
+
+## Case Workbench (v1.x+)
+
+Investigative lifecycle on top of DDX + CTI Memory:
+
+- Case status: open / in_progress / closed / false_positive / true_positive
+- Analyst notes + activity log
+- Severity override (requires written reason)
+- What-if history stored on the case + diff between two what-if runs
+- Feedback TP/FP on claims updates **local explainable weight multipliers**
+- Case package ZIP export (case.json, summary.md, diagnosis, fingerprint, whatif history)
+- Case-vs-case diff (TTP/hash/sequences/leading hypothesis)
+
+CLI:
+```bash
+athena cases open test_advanced.json --title demo
+athena cases list
+athena cases show <case_id>
+athena cases status <case_id> true_positive --reason "confirmed chain"
+athena cases note <case_id> "checked DNS"
+athena cases package <case_id> -o demo.zip
+athena cases diff <case_a> <case_b>
+athena cases weights
+```
+
+UI tab: **WORKBENCH**

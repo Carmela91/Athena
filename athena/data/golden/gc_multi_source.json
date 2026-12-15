@@ -1,0 +1,7 @@
+{
+  "id": "gc_multi_source",
+  "description": "Windows Security logon + 4688 + DNS + Sysmon mixed",
+  "fixture": "test_windows_security_dns.json",
+  "expected_leading_kinds": [],
+  "min_leading_confidence": 0.0
+}

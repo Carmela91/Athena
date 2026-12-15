@@ -1,0 +1,40 @@
+[
+  {
+    "EventID": 4624,
+    "Channel": "Security",
+    "ProviderName": "Microsoft-Windows-Security-Auditing",
+    "TargetUserName": "jdoe",
+    "SubjectUserName": "SYSTEM",
+    "IpAddress": "10.20.30.40",
+    "WorkstationName": "WS-FINANCE-01",
+    "LogonType": 10,
+    "TimeCreated": "2026-12-15T09:00:00Z"
+  },
+  {
+    "EventID": 4688,
+    "Channel": "Security",
+    "NewProcessName": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+    "CommandLine": "powershell.exe -NoP -W Hidden -Enc SQBFAFgA",
+    "SubjectUserName": "jdoe",
+    "ParentProcessName": "C:\\Windows\\explorer.exe",
+    "TimeCreated": "2026-12-15T09:00:05Z"
+  },
+  {
+    "EventID": 22,
+    "ProviderName": "Microsoft-Windows-DNS-Client",
+    "Channel": "Microsoft-Windows-DNS-Client/Operational",
+    "QueryName": "evil-c2.example.net",
+    "query": "evil-c2.example.net",
+    "Image": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+    "User": "jdoe",
+    "UtcTime": "2026-12-15T09:00:06Z"
+  },
+  {
+    "EventID": 1,
+    "Image": "C:\\Windows\\System32\\cmd.exe",
+    "CommandLine": "cmd.exe /c whoami",
+    "User": "jdoe",
+    "ParentImage": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+    "UtcTime": "2026-12-15T09:00:08Z"
+  }
+]

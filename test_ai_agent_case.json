@@ -1,0 +1,62 @@
+[
+  {
+    "_index": 0,
+    "utc_time": "2026-12-15T10:00:00Z",
+    "image": "C:\\\\Users\\\\dev\\\\AppData\\\\Local\\\\Programs\\\\cursor\\\\Cursor.exe",
+    "command_line": "Cursor.exe",
+    "user": "dev",
+    "process_guid": "{guid-agent}",
+    "parent_process_guid": "{guid-root}"
+  },
+  {
+    "_index": 1,
+    "utc_time": "2026-12-15T10:00:05Z",
+    "image": "C:\\\\Windows\\\\System32\\\\WindowsPowerShell\\\\v1.0\\\\powershell.exe",
+    "command_line": "powershell.exe -NoP -Enc SQBFAFgAIAAoAE4AZQB3AC0ATwBiAGoAZQBjAHQAIABOAGUAdAAuAFcAZQBiAEMAbABpAGUAbgB0ACkA",
+    "user": "dev",
+    "process_guid": "{guid-ps1}",
+    "parent_process_guid": "{guid-agent}",
+    "parent_image": "C:\\\\Users\\\\dev\\\\AppData\\\\Local\\\\Programs\\\\cursor\\\\Cursor.exe"
+  },
+  {
+    "_index": 2,
+    "utc_time": "2026-12-15T10:00:08Z",
+    "image": "C:\\\\Windows\\\\System32\\\\cmd.exe",
+    "command_line": "cmd.exe /c type C:\\\\Users\\\\dev\\\\project\\\\.env",
+    "user": "dev",
+    "process_guid": "{guid-cmd}",
+    "parent_process_guid": "{guid-agent}",
+    "parent_image": "C:\\\\Users\\\\dev\\\\AppData\\\\Local\\\\Programs\\\\cursor\\\\Cursor.exe"
+  },
+  {
+    "_index": 3,
+    "utc_time": "2026-12-15T10:00:10Z",
+    "image": "C:\\\\Program Files\\\\nodejs\\\\node.exe",
+    "command_line": "node.exe mcp-server-filesystem --tool_call read_file",
+    "user": "dev",
+    "process_guid": "{guid-mcp}",
+    "parent_process_guid": "{guid-agent}",
+    "parent_image": "C:\\\\Users\\\\dev\\\\AppData\\\\Local\\\\Programs\\\\cursor\\\\Cursor.exe"
+  },
+  {
+    "_index": 4,
+    "utc_time": "2026-12-15T10:00:12Z",
+    "image": "C:\\\\Windows\\\\System32\\\\curl.exe",
+    "command_line": "curl.exe https://api.openai.com/v1/chat/completions -H Authorization: Bearer sk-test",
+    "user": "dev",
+    "process_guid": "{guid-curl}",
+    "parent_process_guid": "{guid-agent}",
+    "parent_image": "C:\\\\Users\\\\dev\\\\AppData\\\\Local\\\\Programs\\\\cursor\\\\Cursor.exe",
+    "destination_hostname": "api.openai.com"
+  },
+  {
+    "_index": 5,
+    "utc_time": "2026-12-15T10:00:15Z",
+    "image": "C:\\\\Windows\\\\System32\\\\WindowsPowerShell\\\\v1.0\\\\powershell.exe",
+    "command_line": "powershell.exe -c whoami; Get-Content $env:USERPROFILE\\\\.ssh\\\\id_rsa",
+    "user": "dev",
+    "process_guid": "{guid-ps2}",
+    "parent_process_guid": "{guid-agent}",
+    "parent_image": "C:\\\\Users\\\\dev\\\\AppData\\\\Local\\\\Programs\\\\cursor\\\\Cursor.exe"
+  }
+]

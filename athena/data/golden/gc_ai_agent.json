@@ -1,0 +1,8 @@
+{
+  "id": "gc_ai_agent",
+  "description": "Cursor/agent parent spawning encoded PowerShell + secret read",
+  "fixture": "test_ai_agent_case.json",
+  "expected_leading_kinds": ["ai_agent_mediated", "malware_execution", "lolbin_abuse"],
+  "min_leading_confidence": 0.15,
+  "expect_special_detectors": ["ai_agent_abuse"]
+}

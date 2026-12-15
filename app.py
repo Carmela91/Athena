@@ -250,9 +250,7 @@ with st.sidebar:
     )
 
 
-tab_case, tab_dx, tab_mitre, tab_kg, tab_info = st.tabs(
-    ["📁 CASE / LOG", "🧠 DIAGNOSI", "🔍 MITRE / IOC", "🕸️ KNOWLEDGE GRAPH", "ℹ️ METODO"]
-)
+tab_case, tab_dx, tab_wb, tab_mitre, tab_kg, tab_info = st.tabs(["CASE / LOG", "DIAGNOSI", "WORKBENCH", "MITRE / IOC", "KNOWLEDGE GRAPH", "METODO"])
 
 
 def _render_process_tree(nodes, depth=0):
@@ -1028,6 +1026,109 @@ with tab_dx:
                 except Exception as _e:
                     st.caption(f"Memory browser n/d: {_e}")
 
+
+
+with tab_wb:
+    st.markdown("#### Case Workbench")
+    st.caption("Ciclo investigativo: stato, note, what-if history, feedback TP/FP, diff, package ZIP.")
+    from athena.cases.workbench import CaseWorkbench, CaseStatus
+    from athena.cases.diff import diff_cases, diff_whatif_reports
+    from athena.hypotheses.weights import WeightStore
+    from pathlib import Path as _P
+
+    wb = CaseWorkbench()
+    analyst = st.text_input("Analyst", value="analyst", key="wb_analyst")
+    c_new, c_list = st.tabs(["Salva / gestisci case corrente", "Case salvati + diff"])
+
+    with c_new:
+        res = st.session_state.get("last_result")
+        if not res:
+            st.info("Esegui prima un'analisi in CASE / LOG")
+        else:
+            st.write("Source: `{}`".format(res.get("source_file") or res.get("file")))
+            title = st.text_input("Titolo case", value="Case {}".format(res.get("source_file") or "analisi"), key="wb_title")
+            if st.button("Crea case da ultima analisi", type="primary", key="wb_create"):
+                case = wb.create_from_analysis(res, title=title, analyst=analyst)
+                st.session_state["wb_active_case_id"] = case.get("case_id")
+                st.success("Case creato: {}".format(case.get("case_id")))
+
+            active_id = st.text_input("Case ID attivo", value=st.session_state.get("wb_active_case_id") or "", key="wb_active_in")
+            case = wb.get(active_id) if active_id else None
+            if case:
+                st.session_state["wb_active_case_id"] = case.get("case_id")
+                st.markdown("**Attivo:** `{}` — **{}** — {}".format(case.get("case_id"), case.get("status"), case.get("title")))
+                statuses = [s.value for s in CaseStatus]
+                cur = case.get("status") if case.get("status") in statuses else statuses[0]
+                new_status = st.selectbox("Stato", options=statuses, index=statuses.index(cur), key="wb_status")
+                reason = st.text_input("Motivo cambio stato", key="wb_status_reason")
+                if st.button("Aggiorna stato", key="wb_set_status"):
+                    case = wb.set_status(case["case_id"], new_status, analyst=analyst, reason=reason)
+                    st.success("status={}".format(case.get("status")))
+                note = st.text_area("Nuova nota", key="wb_note")
+                if st.button("Aggiungi nota", key="wb_add_note") and (note or "").strip():
+                    case = wb.add_note(case["case_id"], note, analyst=analyst)
+                    st.success("nota ok")
+                sev = st.selectbox("Severity override", ["", "BASSO", "MEDIO", "ALTO", "CRITICO"], key="wb_sev")
+                sev_reason = st.text_input("Motivo override (obbligatorio)", key="wb_sev_reason")
+                if st.button("Applica override", key="wb_sev_btn") and sev:
+                    try:
+                        case = wb.set_severity_override(case["case_id"], sev, sev_reason, analyst=analyst)
+                        st.success("override ok")
+                    except Exception as e:
+                        st.error(str(e))
+                last_wi = st.session_state.get("last_whatif")
+                if last_wi and st.button("Salva ultimo what-if nel case", key="wb_save_wi"):
+                    case = wb.add_whatif(case["case_id"], last_wi, analyst=analyst)
+                    st.success("what-if salvato")
+                st.markdown("### Feedback TP/FP (pesi locali)")
+                hyps = (case.get("diagnosis") or {}).get("hypotheses") or (res.get("diagnosis") or {}).get("hypotheses") or []
+                claim_opts, claim_map = [], {}
+                for h in hyps[:5]:
+                    for c in h.get("claims") or []:
+                        lab = "[{}] ({}) {}".format(h.get("kind"), c.get("polarity"), c.get("statement"))
+                        claim_opts.append(lab)
+                        claim_map[lab] = (c, h.get("kind"))
+                pick = st.selectbox("Claim", options=claim_opts or ["(nessun claim)"], key="wb_claim_pick")
+                fb_label = st.radio("Etichetta", options=["tp", "fp"], horizontal=True, key="wb_fb_label")
+                fb_note = st.text_input("Nota feedback", key="wb_fb_note")
+                if st.button("Registra feedback + aggiorna pesi", key="wb_fb_btn") and pick in claim_map:
+                    c, kind = claim_map[pick]
+                    case = wb.add_feedback(case["case_id"], label=fb_label, claim=c, hypothesis_kind=kind, analyst=analyst, note=fb_note, apply_weights=True)
+                    st.success("feedback ok")
+                st.markdown("### What-if history")
+                wh = case.get("whatif_history") or []
+                if wh:
+                    st.dataframe([{"ts": w.get("ts"), "flip": w.get("leader_flipped"), "before": w.get("before_leading_title"), "after": w.get("after_leading_title"), "conf_after": w.get("after_leading_confidence")} for w in wh], use_container_width=True, hide_index=True)
+                    if len(wh) >= 2:
+                        i1 = st.number_input("What-if A", 0, len(wh)-1, 0, key="wi_a")
+                        i2 = st.number_input("What-if B", 0, len(wh)-1, len(wh)-1, key="wi_b")
+                        if st.button("Diff what-if A vs B", key="wi_diff"):
+                            st.json(diff_whatif_reports(wh[int(i1)], wh[int(i2)]))
+                else:
+                    st.caption("Nessun what-if salvato. Esegui what-if in DIAGNOSI e salvalo qui.")
+                st.markdown("### Notes")
+                for n in case.get("notes") or []:
+                    st.write("- [{}] **{}**: {}".format(n.get("ts"), n.get("author"), n.get("text")))
+                with st.expander("Activity log"):
+                    st.json((case.get("activity") or [])[-20:])
+                out_name = st.text_input("Package zip", value="{}_package.zip".format(case.get("case_id")), key="wb_zip")
+                if st.button("Esporta case package ZIP", key="wb_pack"):
+                    path = wb.export_package(case["case_id"], out_name)
+                    st.download_button("Download package", data=_P(path).read_bytes(), file_name=_P(path).name, mime="application/zip", key="wb_dl")
+
+    with c_list:
+        rows = wb.list_cases(limit=40)
+        st.dataframe(rows, use_container_width=True, hide_index=True)
+        ids = [r.get("case_id") for r in rows if r.get("case_id")]
+        if len(ids) >= 2:
+            ca = st.selectbox("Case A", ids, key="diff_a")
+            cb = st.selectbox("Case B", ids, index=min(1, len(ids)-1), key="diff_b")
+            if st.button("Diff case A vs B", key="diff_btn"):
+                a, b = wb.get(ca), wb.get(cb)
+                if a and b:
+                    st.json(diff_cases(a, b))
+        st.markdown("### Local weight store")
+        st.json(WeightStore().summary())
 
 with tab_mitre:
     st.markdown("#### Ricerca technique o investigazione IOC")

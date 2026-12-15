@@ -6,6 +6,7 @@ from pathlib import Path
 
 from athena.engines.soc.correlation import CorrelationEngine
 from athena.engines.soc.forensics import build_forensic_bundle, extract_iocs_from_events
+from athena.engines.soc.parsers.multi_source import MultiSourceParser
 from athena.engines.soc.sysmon_parser import SysmonParser
 from athena.explainability.engine import ExplainabilityEngine
 from athena.knowledge.evidence_store import EvidenceStore
@@ -57,7 +58,9 @@ class Orchestrator:
         self.evidence_store = EvidenceStore()
         self.explainability = ExplainabilityEngine(self.evidence_store)
         self.llm = OllamaClient()
-        self.parser = SysmonParser()
+        # MultiSourceParser covers Sysmon + Windows Security + DNS JSON
+        self.parser = MultiSourceParser()
+        self.sysmon_parser = SysmonParser()
 
     def handle(self, intent, **kwargs):
         """Legacy string intent API → typed pipeline."""

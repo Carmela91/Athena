@@ -239,6 +239,12 @@ class ExplainabilityEngine:
             elif det == "hash_ioc" or cat == "hash_ioc_match":
                 kind = FindingKind.HASH_IOC
                 tags = ["hash", "ioc", "local-kg"] + list(h.get("tags") or [])
+            elif det == "pe_triage" or cat == "pe_triage":
+                kind = FindingKind.PE_TRIAGE
+                tags = ["pe", "static", "triage"] + list(h.get("tags") or [])
+            elif det == "ai_agent_abuse" or cat in {"ai_agent", "ai_network"}:
+                kind = FindingKind.AI_AGENT
+                tags = ["ai", "agent"] + list(h.get("tags") or [])
             elif cat in {"assembly_dotnet", "pe_static"} or "assembly" in det:
                 kind = FindingKind.ASSEMBLY
                 tags = ["assembly", "malware"] + list(h.get("tags") or [])
@@ -260,6 +266,7 @@ class ExplainabilityEngine:
                         "detector": h.get("detector"),
                         "category": h.get("category"),
                         "rule_id": h.get("rule_id"),
+                        **(h.get("metadata") or {}),
                     },
                 )
             )

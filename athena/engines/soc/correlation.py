@@ -12,6 +12,8 @@ from athena.engines.soc.detectors.sqli import SqliDetector
 from athena.engines.soc.detectors.assembly_malware import AssemblyMalwareDetector
 from athena.engines.soc.detectors.yara_scan import YaraDetector
 from athena.engines.soc.detectors.hash_ioc import HashIocMatcher
+from athena.engines.soc.detectors.pe_triage import PeTriageDetector
+from athena.engines.soc.detectors.ai_agent_abuse import AiAgentAbuseDetector
 
 
 class CorrelationEngine:
@@ -53,6 +55,14 @@ class CorrelationEngine:
                 special_hits.extend(AssemblyMalwareDetector().scan_events(indexed))
             except Exception:
                 pass
+            try:
+                special_hits.extend(PeTriageDetector().scan_events(indexed))
+            except Exception:
+                pass
+            try:
+                special_hits.extend(AiAgentAbuseDetector().scan_events(indexed))
+            except Exception:
+                pass
 
         yara_info: dict[str, Any] = {"status": "skipped"}
         if enable_yara:
@@ -92,6 +102,8 @@ class CorrelationEngine:
                     **(self.bundle.versions or {}),
                     "sqli_detector": SqliDetector.version,
                     "assembly_malware_detector": AssemblyMalwareDetector.version,
+                    "pe_triage_detector": PeTriageDetector.version,
+                    "ai_agent_abuse_detector": AiAgentAbuseDetector.version,
                     "yara_detector": YaraDetector.version,
                     "hash_ioc_matcher": HashIocMatcher.version,
                     "yara_status": yara_info,

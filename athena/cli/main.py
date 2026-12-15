@@ -19,6 +19,8 @@ iocs_app = typer.Typer(help="Gestione IOC locali sul Knowledge Graph")
 app.add_typer(iocs_app, name="iocs")
 memory_app = typer.Typer(help="Local CTI Memory: fingerprint case e similarita")
 app.add_typer(memory_app, name="memory")
+cases_app = typer.Typer(help="Case Workbench: stato, note, what-if, feedback, package")
+app.add_typer(cases_app, name="cases")
 
 
 def _get_kg():
@@ -439,4 +441,215 @@ def memory_purge(
 
     n = CaseMemory(_get_kg()).purge(case_id)
     rprint(f"deleted={n}")
+
+
+@cases_app.command("list")
+def cases_list(limit: int = typer.Option(20, "--limit", "-n")):
+    """Elenca i case del Case Workbench."""
+    from athena.cases.workbench import CaseWorkbench
+
+    rows = CaseWorkbench().list_cases(limit=limit)
+    if not rows:
+        rprint("[yellow]Nessun case[/yellow]")
+        return
+    table = Table(title=f"Case Workbench ({len(rows)})")
+    for col in ("case_id", "status", "title", "source", "notes", "whatif", "fb"):
+        table.add_column(col)
+    for c in rows:
+        table.add_row(
+            str(c.get("case_id") or "")[:22],
+            str(c.get("status") or ""),
+            str(c.get("title") or "")[:28],
+            str(c.get("source_file") or "")[:20],
+            str(c.get("notes_count") or 0),
+            str(c.get("whatif_count") or 0),
+            str(c.get("feedback_count") or 0),
+        )
+    rprint(table)
+
+
+@cases_app.command("open")
+def cases_open(
+    file: str = typer.Argument(..., help="Log da analizzare e salvare come case"),
+    title: Optional[str] = typer.Option(None, "--title"),
+    analyst: str = typer.Option("analyst", "--analyst"),
+):
+    """Analizza un log e crea un case nel Workbench."""
+    from athena.models.contracts import AnalysisRequest, Intent
+    from athena.cases.workbench import CaseWorkbench
+
+    orch = _get_orch()
+    result = orch.run(
+        AnalysisRequest(
+            intent=Intent.ANALYZE_LOGS,
+            raw_input=file,
+            options={"enable_llm": False},
+        )
+    )
+    case = CaseWorkbench().create_from_analysis(result, title=title, analyst=analyst)
+    rprint(f"created {case.get('case_id')} status={case.get('status')}")
+
+
+@cases_app.command("show")
+def cases_show(case_id: str):
+    from athena.cases.workbench import CaseWorkbench
+
+    case = CaseWorkbench().get(case_id)
+    if not case:
+        rprint("[red]not found[/red]")
+        raise typer.Exit(1)
+    rprint(
+        {
+            "case_id": case.get("case_id"),
+            "status": case.get("status"),
+            "title": case.get("title"),
+            "notes": len(case.get("notes") or []),
+            "whatif": len(case.get("whatif_history") or []),
+            "feedback": len(case.get("feedback") or []),
+            "activity": (case.get("activity") or [])[-5:],
+        }
+    )
+
+
+@cases_app.command("status")
+def cases_status(
+    case_id: str,
+    status: str,
+    reason: str = typer.Option("", "--reason"),
+    analyst: str = "analyst",
+):
+    from athena.cases.workbench import CaseWorkbench
+
+    case = CaseWorkbench().set_status(case_id, status, analyst=analyst, reason=reason)
+    rprint(f"status={case.get('status')}")
+
+
+@cases_app.command("note")
+def cases_note(case_id: str, text: str, analyst: str = "analyst"):
+    from athena.cases.workbench import CaseWorkbench
+
+    CaseWorkbench().add_note(case_id, text, analyst=analyst)
+    rprint("ok")
+
+
+@cases_app.command("package")
+def cases_package(
+    case_id: str,
+    output: str = typer.Option("case_package.zip", "--output", "-o"),
+    redact: bool = typer.Option(False, "--redact/--no-redact", help="Maschera user/host/IP/path"),
+):
+    from athena.cases.workbench import CaseWorkbench
+
+    path = CaseWorkbench().export_package(case_id, output, redact=redact)
+    rprint(f"package={path} redact={redact}")
+
+
+@cases_app.command("diff")
+def cases_diff(case_a: str, case_b: str):
+    from athena.cases.workbench import CaseWorkbench
+    from athena.cases.diff import diff_cases
+
+    wb = CaseWorkbench()
+    a, b = wb.get(case_a), wb.get(case_b)
+    if not a or not b:
+        rprint("[red]case missing[/red]")
+        raise typer.Exit(1)
+    rprint(diff_cases(a, b))
+
+
+@cases_app.command("weights")
+def cases_weights():
+    from athena.hypotheses.weights import WeightStore
+
+    rprint(WeightStore().summary())
+
+
+@cases_app.command("audit")
+def cases_audit(
+    case_id: str,
+    verify: bool = typer.Option(False, "--verify", help="Verifica hash chain"),
+    limit: int = typer.Option(50, "--limit", "-n"),
+):
+    """Mostra audit trail append-only (hash-chained) del case."""
+    from athena.cases.workbench import CaseWorkbench
+
+    wb = CaseWorkbench()
+    if verify:
+        rprint(wb.verify_audit(case_id))
+        return
+    rows = wb.get_audit(case_id, limit=limit)
+    if not rows:
+        rprint("[yellow]Nessuna entry audit[/yellow]")
+        return
+    table = Table(title=f"Audit {case_id} ({len(rows)})")
+    for col in ("seq", "ts", "actor", "action", "hash"):
+        table.add_column(col)
+    for r in rows:
+        table.add_row(
+            str(r.get("seq")),
+            str(r.get("ts") or "")[:19],
+            str(r.get("actor") or ""),
+            str(r.get("action") or ""),
+            str(r.get("entry_hash") or "")[:12],
+        )
+    rprint(table)
+
+
+@app.command("eval")
+def eval_cmd(
+    golden_dir: Optional[str] = typer.Option(None, "--golden-dir", help="Dir golden JSON specs"),
+    json_out: Optional[str] = typer.Option(None, "--json", help="Salva report JSON"),
+):
+    """Esegue evaluation pack DDX sui golden cases."""
+    from athena.eval.runner import run_eval_pack
+
+    report = run_eval_pack(golden_dir=golden_dir)
+    rprint(
+        f"[bold]eval[/bold] total={report['total']} passed={report['passed']} "
+        f"failed={report['failed']} pass_rate={report['pass_rate']:.0%}"
+    )
+    for row in report.get("results") or []:
+        mark = "OK" if row.get("ok") else "FAIL"
+        rprint(
+            f"  [{mark}] {row.get('id')} lead={row.get('leading_kind')} "
+            f"conf={row.get('leading_confidence')} checks={row.get('checks')}"
+        )
+    if json_out:
+        Path(json_out).write_text(
+            json.dumps(report, indent=2, ensure_ascii=False, default=str),
+            encoding="utf-8",
+        )
+        rprint(f"saved={json_out}")
+    if report.get("failed"):
+        raise typer.Exit(code=1)
+
+
+@app.command("serve")
+def serve_cmd(
+    host: str = typer.Option("127.0.0.1", "--host"),
+    port: int = typer.Option(8080, "--port"),
+):
+    """Avvia API REST locale (FastAPI /analyze /diagnose /cases /memory /eval)."""
+    try:
+        import uvicorn
+    except ImportError as e:
+        rprint("[red]Serve richiede fastapi+uvicorn. pip install fastapi uvicorn[/red]")
+        raise typer.Exit(1) from e
+    rprint(f"Athena API on http://{host}:{port}  docs=/docs")
+    uvicorn.run("athena.api.server:app", host=host, port=port, reload=False)
+
+
+@app.command("redact-file")
+def redact_file_cmd(
+    input_json: str = typer.Argument(..., help="JSON case/analysis da redarre"),
+    output: str = typer.Option("redacted.json", "--output", "-o"),
+    salt: str = typer.Option("athena", "--salt"),
+):
+    """Applica redaction privacy a un JSON e salva il risultato."""
+    from athena.export.redaction import redact_obj
+
+    raw = json.loads(Path(input_json).read_text(encoding="utf-8-sig"))
+    red = redact_obj(raw, salt=salt)
+    Path(output).write_text(json.dumps(red, indent=2, ensure_ascii=False, default=str), encoding="utf-8")
+    rprint(f"redacted -> {output}")
 
