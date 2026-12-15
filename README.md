@@ -39,6 +39,7 @@ Then open: **http://localhost:8501**
 
 **Deploy / open entrypoint:**  
 **https://share.streamlit.io/Carmela91/Athena/main/app.py**
+**https://athena.streamlit.app**
 
 ### CLI
 
