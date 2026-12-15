@@ -101,6 +101,94 @@ class ReportGenerator:
         chain = forensic.get("attack_chain") or []
         lines.append(" → ".join(chain) if chain else "- n/d")
 
+
+        # --- DDX layer ---
+        dx = data.get("diagnosis") or {}
+        if dx:
+            lines += ["", "## Differential Diagnosis (evidence-based)"]
+            if dx.get("method_notes"):
+                lines.append(str(dx.get("method_notes")))
+            lines.append("- Leading id: " + str(dx.get("leading_hypothesis_id")))
+            for h in (dx.get("hypotheses") or [])[:6]:
+                lines.append(
+                    "- #{} conf={} [{}] {}".format(
+                        h.get("rank"), h.get("confidence"), h.get("kind"), h.get("title")
+                    )
+                )
+            bd_list = dx.get("contribution_breakdowns") or []
+            if bd_list:
+                lines += ["", "### Confidence contributions (top hypothesis)"]
+                lead_id = dx.get("leading_hypothesis_id")
+                bd = next((b for b in bd_list if b.get("hypothesis_id") == lead_id), bd_list[0])
+                for c in (bd.get("contributions") or [])[:10]:
+                    sign = "+" if c.get("polarity") == "support" else "-"
+                    lines.append(
+                        "- {}{} {} (delta_if_removed={})".format(
+                            sign, c.get("weight"), c.get("statement"), c.get("delta_if_removed")
+                        )
+                    )
+            if dx.get("diagnosis_graph_ascii"):
+                lines += ["", "### DDX graph", "```", str(dx.get("diagnosis_graph_ascii")), "```"]
+            if dx.get("storyboard"):
+                lines += ["", "### Attack storyboard"]
+                for s in dx.get("storyboard") or []:
+                    lines.append(
+                        "- [{}] {} conf={} events={}".format(
+                            s.get("phase"), s.get("title"), s.get("confidence"), s.get("event_indices")
+                        )
+                    )
+            if dx.get("narrative_segments"):
+                lines += ["", "### Forensic narrative (anchored)"]
+                for seg in dx.get("narrative_segments") or []:
+                    lines.append("- ({}) {}".format(seg.get("phase"), seg.get("text")))
+            if dx.get("hunt_suggestions"):
+                lines += ["", "### Hunt suggestions"]
+                for hs in dx.get("hunt_suggestions") or []:
+                    lines.append("- [{}] {}".format(hs.get("priority"), hs.get("title")))
+                    for ck in (hs.get("checks") or [])[:4]:
+                        lines.append("  - {}".format(ck))
+            if dx.get("next_likely_steps"):
+                lines += ["", "### Next likely steps"]
+                for s in dx.get("next_likely_steps") or []:
+                    lines.append(
+                        "- {} -> {} ({}): {}".format(
+                            s.get("from_phase"), s.get("expected_phase"), s.get("technique_id"), s.get("label")
+                        )
+                    )
+            if dx.get("investigator_priorities"):
+                lines += ["", "### Investigator priorities"]
+                for prio in dx.get("investigator_priorities") or []:
+                    lines.append("- {}".format(prio))
+
+
+        
+        # Local CTI Memory
+        sims = (data.get("diagnosis") or {}).get("similar_cases") or []
+        fp = (data.get("diagnosis") or {}).get("case_fingerprint") or {}
+        if sims or fp:
+            lines += ["", "## Local CTI Memory"]
+            if fp:
+                lines.append(
+                    "- Fingerprint: {} | leading={} | mitre={}".format(
+                        fp.get("fingerprint_hash"),
+                        fp.get("leading_kind"),
+                        ",".join((fp.get("mitre_ids") or [])[:8]),
+                    )
+                )
+            if sims:
+                lines.append("- Similar cases:")
+                for s in sims[:8]:
+                    lines.append(
+                        "  - {}% {} ({}) ? {}".format(
+                            s.get("similarity_pct"),
+                            s.get("name") or s.get("source_file"),
+                            s.get("case_id"),
+                            "; ".join((s.get("reasons") or [])[:2]),
+                        )
+                    )
+            else:
+                lines.append("- Nessun case simile in memoria")
+
         lines += ["", "## Analisi Multi-Evento"]
         sequences = multi.get("sequences", [])
         behaviors = multi.get("behaviors", [])

@@ -91,13 +91,19 @@ class KnowledgeGraph:
     ) -> str:
         key = self._key(node_type, str(node_id))
         props = json.dumps(properties or {}, ensure_ascii=False)
+        # Preserve non-empty properties on conflict when caller passes {}
+        # (add_edge upserts endpoints without props and must not wipe CTI memory).
         self._conn.execute(
             """
             INSERT INTO nodes(node_key, node_type, node_id, name, properties)
             VALUES(?,?,?,?,?)
             ON CONFLICT(node_key) DO UPDATE SET
                 name=COALESCE(excluded.name, nodes.name),
-                properties=excluded.properties
+                properties=CASE
+                    WHEN excluded.properties IS NULL OR excluded.properties IN ('', '{}')
+                    THEN nodes.properties
+                    ELSE excluded.properties
+                END
             """,
             (key, node_type, str(node_id), name, props),
         )

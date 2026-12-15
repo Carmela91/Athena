@@ -280,6 +280,49 @@ class Orchestrator:
         else:
             result.diagnosis = None
 
+        # 3c) Local CTI Memory — match similar past cases, then remember current
+        enable_memory = bool(opts.get("enable_memory", True))
+        persist_memory = bool(opts.get("persist_memory", True))
+        if enable_memory:
+            try:
+                from athena.knowledge.case_memory import CaseMemory
+
+                mem = CaseMemory(self.kg)
+                mem_report = mem.remember_and_match(
+                    result,
+                    persist=persist_memory,
+                    top_k=int(opts.get("memory_top_k", 5) or 5),
+                    min_score=float(opts.get("memory_min_score", 0.18) or 0.18),
+                )
+                # Attach onto diagnosis dict for UI/CLI/report (backward compatible)
+                if result.diagnosis is None:
+                    result.diagnosis = {}
+                if isinstance(result.diagnosis, dict):
+                    result.diagnosis["case_fingerprint"] = mem_report.get("fingerprint")
+                    result.diagnosis["similar_cases"] = mem_report.get("similar_cases") or []
+                    result.diagnosis["stored_case"] = mem_report.get("stored_case")
+                    result.diagnosis["case_memory"] = {
+                        "memory_size": mem_report.get("memory_size"),
+                        "method": mem_report.get("method"),
+                        "persisted": persist_memory,
+                    }
+                    # Surface top similar in investigator priorities
+                    sims = result.diagnosis.get("similar_cases") or []
+                    prios = list(result.diagnosis.get("investigator_priorities") or [])
+                    for s in sims[:2]:
+                        prios.append(
+                            "Case similarity {pct}% con {name} ({cid}) — {why}".format(
+                                pct=s.get("similarity_pct"),
+                                name=s.get("name") or s.get("source_file"),
+                                cid=s.get("case_id"),
+                                why="; ".join((s.get("reasons") or [])[:2]) or "pattern match",
+                            )
+                        )
+                    result.diagnosis["investigator_priorities"] = prios[:14]
+            except Exception:
+                # Memory must never break the analysis pipeline
+                pass
+
         # 4) LLM last — structured + validated, cannot override risk/mitre
         import os
         enable_llm = bool(opts.get("enable_llm", True))

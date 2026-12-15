@@ -17,6 +17,8 @@ app = typer.Typer(
 )
 iocs_app = typer.Typer(help="Gestione IOC locali sul Knowledge Graph")
 app.add_typer(iocs_app, name="iocs")
+memory_app = typer.Typer(help="Local CTI Memory: fingerprint case e similarita")
+app.add_typer(memory_app, name="memory")
 
 
 def _get_kg():
@@ -350,3 +352,91 @@ def diagnose(
 
 if __name__ == "__main__":
     app()
+
+
+@memory_app.command("list")
+def memory_list(limit: int = typer.Option(20, "--limit", "-n")):
+    """Elenca i case memorizzati nella CTI memory locale."""
+    from athena.knowledge.case_memory import CaseMemory
+
+    mem = CaseMemory(_get_kg())
+    cases = mem.list_cases(limit=limit)
+    if not cases:
+        rprint("[yellow]Memoria vuota[/yellow]")
+        return
+    table = Table(title=f"Local CTI Memory ({len(cases)})")
+    table.add_column("case_id")
+    table.add_column("source")
+    table.add_column("kind")
+    table.add_column("risk")
+    table.add_column("mitre")
+    for c in cases:
+        table.add_row(
+            str(c.get("case_id") or "")[:28],
+            str(c.get("source_file") or "")[:24],
+            str(c.get("leading_kind") or ""),
+            str(c.get("risk_level") or ""),
+            ",".join((c.get("mitre_ids") or [])[:4]),
+        )
+    rprint(table)
+
+
+@memory_app.command("similar")
+def memory_similar(
+    file: str = typer.Argument(..., help="Log file da confrontare con la memoria"),
+    top_k: int = typer.Option(5, "--top", "-k"),
+    min_score: float = typer.Option(0.18, "--min-score"),
+    persist: bool = typer.Option(False, "--persist/--no-persist"),
+):
+    """Trova case simili in memoria (opz. salva il case corrente)."""
+    from athena.models.contracts import AnalysisRequest, Intent
+    from athena.knowledge.case_memory import CaseMemory
+
+    orch = _get_orch()
+    result = orch.run(
+        AnalysisRequest(
+            intent=Intent.ANALYZE_LOGS,
+            raw_input=file,
+            options={
+                "enable_llm": False,
+                # avoid double-persist if orchestrator already remembers
+                "persist_memory": False,
+                "enable_memory": True,
+            },
+        )
+    )
+    mem = CaseMemory(orch.kg)
+    report = mem.remember_and_match(result, persist=persist, top_k=top_k, min_score=min_score)
+    sims = report.get("similar_cases") or []
+    rprint("memory_size={} similar={}".format(report.get("memory_size"), len(sims)))
+    if report.get("stored_case"):
+        rprint("stored={}".format(report["stored_case"].get("case_id")))
+    table = Table(title="Similar cases")
+    table.add_column("pct")
+    table.add_column("case")
+    table.add_column("source")
+    table.add_column("why")
+    for s in sims:
+        table.add_row(
+            str(s.get("similarity_pct")),
+            str(s.get("case_id") or "")[:24],
+            str(s.get("source_file") or "")[:20],
+            "; ".join((s.get("reasons") or [])[:2])[:60],
+        )
+    rprint(table)
+
+
+@memory_app.command("purge")
+def memory_purge(
+    case_id: Optional[str] = typer.Option(None, "--id", help="Singolo case_id; omit = ALL"),
+    yes: bool = typer.Option(False, "--yes", help="Conferma purge"),
+):
+    """Cancella uno o tutti i case dalla memoria locale."""
+    if not yes:
+        rprint("[red]Serve --yes per confermare[/red]")
+        raise typer.Exit(code=1)
+    from athena.knowledge.case_memory import CaseMemory
+
+    n = CaseMemory(_get_kg()).purge(case_id)
+    rprint(f"deleted={n}")
+
