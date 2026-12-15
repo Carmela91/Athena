@@ -32,14 +32,7 @@ streamlit run app.py
 Then open: **http://localhost:8501**
 
 ### One-click Streamlit Community Cloud
-
-1. Go to [share.streamlit.io](https://share.streamlit.io/) and sign in with GitHub  
-2. Deploy repository **`Carmela91/Athena`**, branch **`main`**, main file **`app.py`**  
-3. Public app URL will look like: `https://<name>.streamlit.app`
-
-**Deploy / open entrypoint:**  
-**https://share.streamlit.io/Carmela91/Athena/main/app.py**
-**https://athena.streamlit.app**
+**https://athena91.streamlit.app**
 
 ### CLI
 
